@@ -7,6 +7,7 @@ import { and, asc, eq, gt, inArray, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, adminUser, auditLog, dropRun, edition, editionUnit, hold, invite, tier, waitlistEntry } from "../src/db/schema";
 import { addEdition, allVariants, closeDrop, createDrop, findDrop, scheduleDrop, updateDrop, updateEdition } from "../src/lib/admin-drops";
+import { exportWaitlist, waitlistGroups } from "../src/lib/admin-waitlist";
 import { holdUnit } from "../src/lib/holds";
 import type { Staff } from "../src/lib/staff";
 
@@ -216,6 +217,40 @@ async function main() {
   assert.deepEqual(trail[0].oldValue, terms);
   assert.deepEqual(trail[0].newValue, { ...terms, size: 25 });
   ok("each accepted change has one audit row with the before and after values");
+
+  // A7: the waitlist table and its export
+  const when = new Date("2026-11-30T17:30:00Z"); // 00:30 on 1 December in Vietnam
+  const [listed] = await db.select().from(dropRun).where(eq(dropRun.number, number));
+  await db.delete(waitlistEntry).where(eq(waitlistEntry.dropId, listed.id));
+  await db.insert(waitlistEntry).values([
+    { email: `a${MAIL}`, status: "confirmed", marketingConsent: true, interests: ["static-one"], source: { utm_source: "=cmd|calc" } },
+    { email: `b${MAIL}`, status: "pending", marketingConsent: true, interests: [], source: null },
+    { email: `c${MAIL}`, status: "invited", marketingConsent: false, interests: ["static-one"], source: null },
+    { email: `gone${MAIL}`, status: "left", marketingConsent: false, interests: [], source: null },
+  ].map((row) => ({ ...row, emailNorm: row.email, dropId: listed.id, consentAt: when, createdAt: when })));
+  for (const role of ["ops", "fulfilment", "support"] as const) {
+    assert.equal(await waitlistGroups(staff[role], { drop: number }), null);
+    assert.equal(await exportWaitlist(staff[role], { drop: number }), null);
+  }
+  const groups = (await waitlistGroups(staff.community, { drop: number }))!;
+  assert.deepEqual(groups.map((g) => [g.day, g.source, g.signups, g.confirmed, g.marketing, g.products]), [
+    ["2026-12-01", null, 2, 1, 0, { "static-one": 1 }],
+    ["2026-12-01", "=cmd|calc", 1, 1, 1, { "static-one": 1 }],
+  ]);
+  assert.equal((await waitlistGroups(staff.owner, { drop: number, product: "static-one" }))!.length, 2);
+  assert.equal((await waitlistGroups(staff.owner, { drop: number, before: when }))!.length, 0);
+  assert.equal((await waitlistGroups(staff.owner, { drop: number, from: when }))!.length, 2);
+  const unexported = await logged();
+  const file = (await exportWaitlist(staff.community, { drop: number }))!;
+  assert.equal(await logged(), unexported + 1, "one audit row per export");
+  const rowsOut = file.trim().split("\r\n");
+  assert.equal(rowsOut.length, 4);
+  assert.ok(!file.includes(`gone${MAIL}`), "people who left stay out");
+  assert.ok(file.includes(`"'=cmd|calc"`), "a formula is defused");
+  assert.ok(rowsOut.find((line) => line.startsWith(`"b${MAIL}"`))!.endsWith('"no"'), "unconfirmed is not a marketing yes");
+  assert.ok(rowsOut.find((line) => line.startsWith(`"a${MAIL}"`))!.endsWith('"yes"'));
+  await db.delete(waitlistEntry).where(eq(waitlistEntry.dropId, listed.id));
+  ok("the waitlist table and export are for Owner and Community, leave out people who left, and are logged");
 }
 
 main()

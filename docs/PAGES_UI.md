@@ -363,6 +363,9 @@ All staff pages need sign-in with MFA, show only what the user's role allows, an
 > every unit has passed (carrier and tracking code typed by staff), then mark delivered. Not built: carrier booking,
 > labels, tracking sync, a shipping email, marking an order completed, staff cancel and refund, finding an order by serial.
 
+> **Built 2026-12-01:** A7 at `/admin/waitlist`: signups by day and source with confirmed, marketing and product counts,
+> filters, and a CSV export (logged; no phone numbers; people who left are in neither).
+
 | # | Page | Main interactables | Roles | Reqs |
 |---|---|---|---|---|
 | A1 | **Sign in + MFA** | Email, password, 6-digit authenticator code | All | FR-087 |
