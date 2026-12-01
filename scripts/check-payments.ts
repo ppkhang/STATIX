@@ -314,6 +314,10 @@ async function main() {
   assert.deepEqual(await shippingNotice(one.no), { to: `buyer0${MAIL}`, carrier: "ghn", tracking: "TRACK-1" });
   assert.equal(await shippingNotice(two.no), null, "not shipped");
   assert.deepEqual(shipped.checked.map((r) => [r.serialNo, r.qcResult]), [["SN-0002", "pass"]]);
+  const bySerial = async (q: string) => (await searchOrders(worker, { q }))!.map((row) => row.orderNo);
+  assert.deepEqual(await bySerial("sn-0002"), [one.no]);
+  assert.deepEqual(await bySerial("SN-0001"), [], "swapped out");
+  assert.deepEqual(await bySerial("SN-000"), [], "part of a serial");
   const midway = (await dashboard(ops, TEST_DROP))!;
   assert.equal(midway.paid.orders, 2, "packing and shipped orders still count as paid");
   assert.deepEqual(await markDelivered(worker, one.no), { ok: true });
