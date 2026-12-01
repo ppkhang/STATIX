@@ -8,7 +8,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-0B0A0F?logo=typescript)
 ![Postgres](https://img.shields.io/badge/Postgres-0B0A0F?logo=postgresql)
 
-[![STATIX landing page](docs/screenshots/landing.png)](docs/screenshots/landing.png)
+[![STATIX landing page with the Static One 3D model](docs/screenshots/landing.png)](docs/screenshots/landing.png)
 
 [Case study](#a-case-study-in-launch-design) · [Screenshots](#screenshots) · [Run it locally](#run-it-locally) · [Design language](DESIGN.md) · [UI map](docs/PAGES_UI.md)
 
@@ -16,13 +16,25 @@
 
 ## Screenshots
 
-Captured from the local dev server at 1440 × 900.
+### The products in 3D
 
-| Product (`/p/static-one`) | Drop (`/drop/001`) |
+Each model is a live GLB you can drag to turn. Wire has no model yet.
+
+**Static One**, the speaker (`/p/static-one`)
+
+[![Static One 3D model on its product page](docs/screenshots/product.png)](docs/screenshots/product.png)
+
+| Static Signal, DAC and amp | Static Stand |
 |---|---|
-| [![STATIX product page](docs/screenshots/product.png)](docs/screenshots/product.png) | [![STATIX drop page](docs/screenshots/drop.png)](docs/screenshots/drop.png) |
+| [![Static Signal 3D model on its product page](docs/screenshots/product-signal.png)](docs/screenshots/product-signal.png) | [![Static Stand 3D model on its product page](docs/screenshots/product-stand.png)](docs/screenshots/product-stand.png) |
 
-<p align="center"><a href="docs/screenshots/login.png"><img src="docs/screenshots/login.png" alt="STATIX log in page" width="70%"></a></p>
+### Lineup and drop
+
+| Lineup (`/#lineup`) | Drop (`/drop/001`) |
+|---|---|
+| [![STATIX lineup panels](docs/screenshots/lineup.png)](docs/screenshots/lineup.png) | [![STATIX Drop 001 countdown page](docs/screenshots/drop.png)](docs/screenshots/drop.png) |
+
+Captured from a local production build at 1440 × 900.
 
 ## A case study in launch design
 
