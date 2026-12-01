@@ -8,10 +8,11 @@ import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdit
 import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
 import { claimInvites, sendInvites, type ReleaseProblem } from "./invite-release";
 import { appUrl, canEmail, sendEmail } from "./senders";
+import { markRefundSent, type RefundProblem } from "./admin-refunds";
 import { fromVietnamInput } from "./drop-admin-rules";
 import { requireStaff } from "./staff-session";
 
-export type AdminState = { error?: DropProblem | FulfilProblem | ReleaseProblem; values?: Record<string, string> };
+export type AdminState = { error?: DropProblem | FulfilProblem | ReleaseProblem | RefundProblem; values?: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -136,4 +137,14 @@ export async function releaseInvitesAction(_state: AdminState, form: FormData): 
   // sent after the response: a few hundred emails are too slow to wait for
   after(() => sendInvites(claim));
   redirect(`/admin/drops/${number}?done=released`);
+}
+
+export async function markRefundSentAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("refunds");
+  const input = read(form);
+  const refundId = input.text("refund");
+  if (!UUID.test(refundId)) return { error: "gone", values: input.values() };
+  const result = await markRefundSent(me, input.text("order"), refundId, input.text("reference"));
+  if (!result.ok) return { error: result.error, values: input.values() };
+  redirect(`/admin/orders/${encodeURIComponent(input.text("order"))}?done=refunded`);
 }

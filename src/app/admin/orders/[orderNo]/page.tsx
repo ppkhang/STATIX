@@ -5,11 +5,12 @@ import { getTranslations } from "next-intl/server";
 import AdminForm from "@/components/AdminForm";
 import Toast from "@/components/Toast";
 import styles from "@/components/admin.module.css";
-import { markDeliveredAction, recordUnitAction, shipOrderAction, startPackingAction } from "@/lib/admin-actions";
+import { markDeliveredAction, markRefundSentAction, recordUnitAction, shipOrderAction, startPackingAction } from "@/lib/admin-actions";
 import { staffOrder } from "@/lib/admin-orders";
 import type { Address } from "@/lib/checkout-rules";
 import { formatDateTime, formatVnd, unitNumber } from "@/lib/format";
 import { CARRIERS, timeline } from "@/lib/order-rules";
+import { can } from "@/lib/staff";
 import { requireStaff } from "@/lib/staff-session";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export default async function StaffOrder({ params, searchParams }: PageProps<"/a
   const at = (date: Date) => formatDateTime(date.toISOString());
   const steps = timeline(order.status, order.paymentMethod);
   const asked = (await searchParams).done;
-  const did = (["packing", "checked", "shipped", "delivered"] as const).find((name) => name === asked);
+  const did = (["packing", "checked", "shipped", "delivered", "refunded"] as const).find((name) => name === asked);
   const hidden = { order: order.orderNo };
 
   return (
@@ -149,12 +150,23 @@ export default async function StaffOrder({ params, searchParams }: PageProps<"/a
         </section>
         <section className={`${styles.panel} ${order.owed.some((row) => row.status === "pending") ? styles.lead : ""}`}>
           <h2>{t("refunds")}</h2>
+          {order.owed.some((row) => row.status === "pending") && can(me.role, "refunds") && <p className={styles.quiet}>{t("refundHow")}</p>}
           {order.owed.length === 0 ? <p className={styles.quiet}>{t("none")}</p> : (
             <ul className={styles.rows}>
               {order.owed.map((row) => (
                 <li key={row.id}>
-                  <div><strong>{formatVnd(row.amountVnd)}</strong><br /><span>{at(row.createdAt)} · {row.reason ? t(`refundReason.${row.reason as "duplicate"}`) : "—"}</span></div>
-                  <span className={styles.chip}>{row.status === "pending" ? t("notSent") : row.status}</span>
+                  <div>
+                    <strong>{formatVnd(row.amountVnd)}</strong><br />
+                    <span>{at(row.createdAt)} · {row.reason ? t(`refundReason.${row.reason as "duplicate"}`) : "—"}</span>
+                    {row.reference && <><br /><span>{t("reference")} {row.reference}</span></>}
+                  </div>
+                  <span className={styles.chip}>{row.status === "pending" ? t("notSent") : row.status === "sent" ? t("sent") : row.status}</span>
+                  {row.status === "pending" && can(me.role, "refunds") && (
+                    <AdminForm
+                      action={markRefundSentAction} errors="orderError" hidden={{ ...hidden, refund: row.id }} submit={t("markSent")}
+                      label={`${t("markSent")} ${formatVnd(row.amountVnd)}`} fields={[{ name: "reference", label: t("reference") }]}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

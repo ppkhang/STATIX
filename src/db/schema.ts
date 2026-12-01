@@ -211,8 +211,9 @@ export const refund = pgTable("refund", {
   paymentId: uuid("payment_id").notNull().references(() => payment.id),
   amountVnd: integer("amount_vnd").notNull(),
   method: text("method").notNull(), // original | bank_transfer
-  status: text("status").notNull().default("pending"),
+  status: text("status").notNull().default("pending"), // pending | sent
   reason: text("reason"),
+  reference: text("reference"), // the bank's or provider's, typed by whoever sent it
   createdAt: createdAt(),
 });
 

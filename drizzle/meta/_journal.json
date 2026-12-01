@@ -50,6 +50,13 @@
       "when": 1795769786249,
       "tag": "0006_order_line_release",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796128107587,
+      "tag": "0007_right_star_brand",
+      "breakpoints": true
     }
   ]
 }
