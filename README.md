@@ -4,6 +4,8 @@
 
 **Soft signal.** A store for numbered desk-audio drops, built as a design and product case study.
 
+> Built to test [UCP (Universal Commerce Protocol)](https://github.com/ppkhang/ucp-architecture), an open protocol that lets AI agents shop across stores. STATIX is a test store for it: agents can browse it today, and checkout through UCP is planned.
+
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-0B0A0F?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-0B0A0F?logo=typescript)
 ![Postgres](https://img.shields.io/badge/Postgres-0B0A0F?logo=postgresql)
