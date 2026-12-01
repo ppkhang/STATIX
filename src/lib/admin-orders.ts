@@ -5,6 +5,7 @@ import { db } from "../db";
 import { account, customerOrder, dropRun, edition, editionUnit, orderLine, payment, physicalUnit, refund } from "../db/schema";
 import { toE164VN } from "./auth-rules";
 import { findOrder } from "./orders";
+import { toCode } from "./order-rules";
 import { can, type Staff } from "./staff";
 
 export type OrderStatusFilter = (typeof customerOrder.status.enumValues)[number];
@@ -22,11 +23,15 @@ export async function searchOrders(actor: Staff, { q, status, drop, owed }: Orde
     join ${editionUnit} u on u.id = l.edition_unit_id join ${edition} e on e.id = u.edition_id
     join ${dropRun} d on d.id = e.drop_id where l.order_id = ${customerOrder.id} and ${extra})`;
   const phone = q ? toE164VN(q) : null;
+  // the whole serial, as saved: part of one would also match its neighbours
+  const serial = q ? toCode(q) : null;
   const term = q ? or(
     contains(customerOrder.orderNo, q),
     contains(account.email, q),
     phone ? sql`${customerOrder.shipTo}->>'receiverPhone' = ${phone} or ${account.phone} = ${phone}` : undefined,
     /^\d{1,5}$/.test(q) ? withLine(sql`u.number = ${Number(q)}`) : undefined,
+    serial ? withLine(sql`l.released_at is null and exists (select 1 from ${physicalUnit} s
+      where s.edition_unit_id = u.id and s.serial_no = ${serial})`) : undefined,
   ) : undefined;
 
   return db.select({

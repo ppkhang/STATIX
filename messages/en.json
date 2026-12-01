@@ -484,7 +484,7 @@
     "retired": "Retired",
     "orders": "Orders",
     "allOrders": "All orders",
-    "search": "Order, email, phone or unit number",
+    "search": "Order, email, phone, unit number or serial",
     "status": "Status",
     "any": "Any",
     "dropNumber": "Drop number",

@@ -361,7 +361,9 @@ All staff pages need sign-in with MFA, show only what the user's role allows, an
 
 > **Built 2026-12-01:** A8 fulfilment on the order page: start packing, a serial and QC result for each unit, shipping once
 > every unit has passed (carrier and tracking code typed by staff), then mark delivered. The buyer is emailed the carrier and tracking code when it ships. Not
-> built: carrier booking, labels, tracking sync, marking an order completed, staff cancel and refund, finding an order by serial.
+> built: carrier booking, labels, tracking sync, marking an order completed, staff cancel and refund.
+>
+> **Built 2026-12-01:** the order search also finds an order by a unit's whole serial.
 
 > **Built 2026-12-01:** from A5, **Release invites** on the drop's page: up to 500 at a time, longest waiting first,
 > each person once; an email that fails goes back in the queue.
