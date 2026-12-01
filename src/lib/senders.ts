@@ -1,7 +1,10 @@
 // Email and SMS. With no provider, development prints the message to the server log.
 // shortcut: SMS has no provider at all; pick one before launch. Email needs RESEND_API_KEY and EMAIL_FROM.
-// STUB_SENDERS=1 allows the log stub in a local production build. Never set it on a real host: the log holds live links.
-const stubbed = () => process.env.NODE_ENV !== "production" || process.env.STUB_SENDERS === "1";
+// STUB_SENDERS=1 allows the log stub in a local production build. The log holds live links, so it only works with a
+// database on this machine.
+import { onThisMachine } from "./local-only";
+
+const stubbed = () => process.env.NODE_ENV !== "production" || (process.env.STUB_SENDERS === "1" && onThisMachine(process.env.DATABASE_URL));
 const resendReady = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 
 export const canEmail = () => resendReady() || stubbed();
