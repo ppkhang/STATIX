@@ -1,4 +1,5 @@
-import { Fragment } from "react";
+import { cache, Fragment } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -11,10 +12,28 @@ import { productMedia } from "@/lib/product-media";
 
 export const dynamic = "force-dynamic"; // stock and drop state are live
 
+// the page and its title share one read
+const currentDrop = cache(() => getDrop());
+
+export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const drop = await currentDrop();
+  const edition = drop?.editions.find((e) => e.slug === slug);
+  if (!drop || !edition) return {};
+  const title = `${edition.name} | STATIX`;
+  const kind = productContent[slug]?.kind;
+  const description = `${kind ? `${kind}. ` : ""}${drop.name}, numbered run.`;
+  const url = `/p/${slug}`;
+  return {
+    title, description, alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "STATIX", title, description, url, images: productMedia(slug).photo },
+  };
+}
+
 export default async function Product({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
   const t = await getTranslations("product");
-  const drop = await getDrop();
+  const drop = await currentDrop();
   const edition = drop?.editions.find((e) => e.slug === slug);
   if (!drop || !edition) notFound();
 
