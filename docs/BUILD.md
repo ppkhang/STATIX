@@ -17,7 +17,7 @@ The app is Next.js with Postgres. PRs up to #22 are merged into `main`. **Nothin
 | M6 | Part | Staff login with MFA, dashboard, drops and editions, close drop, orders (read only), audit log, restyled screens | Rest of the drop console, counter adjustment, waitlist, order fulfilment, returns, customers, content, stock, settings and staff |
 | M7 | Not started | | Bot check, waiting room, support, load test, real policies |
 
-PR #22 added the restyled staff login screen and toasts (`components/Toast.tsx`): a speech bubble that confirms an action, shown when a redirect adds a query parameter. Errors in forms stay next to their fields. The three deleted `assets/*_2d.png` files are left out of commits on purpose.
+PR #22 added the restyled staff login screen and toasts (`components/Toast.tsx`): a speech bubble that confirms an action, shown when a redirect adds a query parameter. Errors in forms stay next to their fields. The source `*_2d.png` files were removed from the repo; they remain in git history.
 
 ### Run it
 
