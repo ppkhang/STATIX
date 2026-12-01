@@ -10,7 +10,7 @@ import { account, address, auditLog, customerOrder, dropRun, edition, editionUni
 import { deleteAccount } from "../src/lib/account-delete";
 import { customerProfile, searchCustomers } from "../src/lib/admin-customers";
 import { dashboard } from "../src/lib/admin-dashboard";
-import { markRefundSent } from "../src/lib/admin-refunds";
+import { markRefundSent, refundNotice } from "../src/lib/admin-refunds";
 import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
 import { searchOrders, staffOrder } from "../src/lib/admin-orders";
 import { findOrder, listOrders } from "../src/lib/orders";
@@ -363,6 +363,7 @@ async function main() {
   }
   assert.deepEqual(await markRefundSent(cashier, refundable.orderNo, due.id, " "), { ok: false, error: "badReference" });
   assert.deepEqual(await markRefundSent(cashier, "ST-NOTTHIS", due.id, "BANK-0001"), { ok: false, error: "gone" }, "another order's refund");
+  assert.equal(await refundNotice(due.id), null, "nothing to tell before it is sent");
   const owedBefore = (await dashboard(ops, TEST_DROP))!.owedVnd;
   const marks = await Promise.all(Array.from({ length: 6 }, (_, i) => markRefundSent(cashier, refundable.orderNo, due.id, `BANK-000${i}`)));
   assert.equal(marks.filter((r) => r.ok).length, 1);
@@ -374,6 +375,12 @@ async function main() {
   assert.deepEqual((await findOrder(a, refundable.orderNo))!.refunds.map((r) => r.status), ["sent"], "the buyer's page drops 'not yet sent'");
   assert.equal((await db.select().from(auditLog).where(and(eq(auditLog.entityId, due.id), eq(auditLog.action, "sent")))).length, 1);
   ok("a refund is recorded as sent once, with a reference, by Owner or Ops only; it stops counting as owed");
+  const [{ email }] = await db.select({ email: account.email }).from(account).where(eq(account.id, a));
+  assert.deepEqual(await refundNotice(due.id), { to: email, amountVnd: due.amountVnd, reference: done.reference });
+  await db.update(account).set({ email: `${a}@deleted.invalid` }).where(eq(account.id, a));
+  assert.equal(await refundNotice(due.id), null, "a deleted account");
+  await db.update(account).set({ email }).where(eq(account.id, a));
+  ok("the refund email goes to the buyer once it is sent, and not to a deleted account");
 
   // paying and deleting the account at the same moment: never a paid order on a deleted account
   const spare = buyers.slice(3);

@@ -8,8 +8,9 @@ import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdit
 import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
 import { claimInvites, sendInvites, type ReleaseProblem } from "./invite-release";
 import { appUrl, canEmail, sendEmail } from "./senders";
-import { markRefundSent, type RefundProblem } from "./admin-refunds";
+import { markRefundSent, refundNotice, type RefundProblem } from "./admin-refunds";
 import { fromVietnamInput } from "./drop-admin-rules";
+import { formatVnd } from "./format";
 import { requireStaff } from "./staff-session";
 
 export type AdminState = { error?: DropProblem | FulfilProblem | ReleaseProblem | RefundProblem; values?: Record<string, string> };
@@ -146,5 +147,19 @@ export async function markRefundSentAction(_state: AdminState, form: FormData): 
   if (!UUID.test(refundId)) return { error: "gone", values: input.values() };
   const result = await markRefundSent(me, input.text("order"), refundId, input.text("reference"));
   if (!result.ok) return { error: result.error, values: input.values() };
+  // only the call that recorded it gets "ok", so this goes once
+  if (canEmail()) await tellRefunded(input.text("order"), refundId);
   redirect(`/admin/orders/${encodeURIComponent(input.text("order"))}?done=refunded`);
+}
+
+/** The refund email (FR-098), sent after the response. A failure leaves the refund recorded. */
+async function tellRefunded(orderNo: string, refundId: string) {
+  const t = await getTranslations("mail");
+  after(async () => {
+    const notice = await refundNotice(refundId);
+    if (!notice) return;
+    await sendEmail(notice.to, t("refundSent.subject", { number: orderNo }), t("refundSent.body", {
+      number: orderNo, amount: formatVnd(notice.amountVnd), reference: notice.reference ?? "", url: `${appUrl()}/account/orders/${orderNo}`,
+    }));
+  });
 }
