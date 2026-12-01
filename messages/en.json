@@ -214,6 +214,7 @@
       "body": "Your order {number} is confirmed.\n\n{items}\n\nTotal: {total}\n\nSee it here:\n{url}"
     },
     "orderShipped": {"subject": "Your STATIX order {number} has shipped", "body": "Order {number} is on its way.\n\nCarrier: {carrier}\nTracking code: {tracking}\n\nSee your order:\n{url}"},
+    "refundSent": {"subject": "Your STATIX refund for order {number} has been sent", "body": "We've sent your refund of {amount} for order {number}.\n\nReference: {reference}\n\nHow soon it shows depends on your bank or payment app.\n\nSee your order:\n{url}"},
     "waitlistConfirm": {
       "subject": "Confirm your spot on the {drop} waitlist",
       "body": "Confirm your email to join the {drop} waitlist:\n{url}\n\nThe link works for {days} days. If you didn't ask for it, ignore this email and nothing happens.\n\nLeave the list, change what we send you or delete your data:\n{manage}"
@@ -603,7 +604,7 @@
     "sent": "Sent",
     "reference": "Reference",
     "markSent": "Mark as sent",
-    "refundHow": "Send the money first, through the bank or the payment provider. This only records it, with their reference.",
+    "refundHow": "Send the money first, through the bank or the payment provider. This only records it, and emails the buyer the reference you type.",
     "fulfilment": "Fulfilment",
     "startPacking": "Start packing",
     "serial": "Serial number",

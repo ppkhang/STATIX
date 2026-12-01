@@ -2,7 +2,7 @@
 // with the change. Relative imports, so scripts/check-payments.ts can run this outside Next.
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
-import { customerOrder, payment, refund } from "../db/schema";
+import { account, customerOrder, payment, refund } from "../db/schema";
 import { toCode } from "./order-rules";
 import { audit, can, type Staff } from "./staff";
 
@@ -28,4 +28,13 @@ export async function markRefundSent(actor: Staff, orderNo: string, refundId: st
     }, tx);
     return { ok: true as const };
   });
+}
+
+/** Who to tell that a refund was sent. Null until it is, and for a deleted account, which has no address left. */
+export async function refundNotice(refundId: string) {
+  const [row] = await db.select({ to: account.email, amountVnd: refund.amountVnd, reference: refund.reference }).from(refund)
+    .innerJoin(payment, eq(refund.paymentId, payment.id)).innerJoin(customerOrder, eq(payment.orderId, customerOrder.id))
+    .innerJoin(account, eq(customerOrder.accountId, account.id))
+    .where(and(eq(refund.id, refundId), eq(refund.status, "sent")));
+  return row && !row.to.endsWith("@deleted.invalid") ? row : null;
 }
