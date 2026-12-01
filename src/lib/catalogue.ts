@@ -64,6 +64,11 @@ export async function polledDrop(number: number): Promise<DropSnapshot | null> {
     made.drop.then((found) => { if (!found) forget(); }, forget);
   }
   const drop = await held.drop;
+  // an opening or the close has passed since this was counted: its state is out of date, so count again
+  if (drop?.nextAt && Date.parse(drop.nextAt) <= Date.now()) {
+    if (shared.get(number) === held) shared.delete(number);
+    return polledDrop(number);
+  }
   return drop && { ...drop, serverNow: new Date().toISOString() };
 }
 
