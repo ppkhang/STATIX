@@ -21,6 +21,7 @@ const PAGE_ROLES = {
   drops: ["owner", "ops"],
   orders: ["owner", "ops", "fulfilment"],
   waitlist: ["owner", "community"],
+  customers: ["owner", "support"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type AdminPage = keyof typeof PAGE_ROLES;

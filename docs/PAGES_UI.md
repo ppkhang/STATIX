@@ -366,6 +366,10 @@ All staff pages need sign-in with MFA, show only what the user's role allows, an
 > **Built 2026-12-01:** from A5, **Release invites** on the drop's page: up to 500 at a time, longest waiting first,
 > each person once; an email that fails goes back in the queue.
 >
+> **Built 2026-12-01:** A10 at `/admin/customers`, read only, for Support and the Owner (the Owner added to the role
+> listed here): search by email, phone or order number (nobody is listed without a search), then tier, orders, holds and
+> waitlist consent. Not built: tickets, and a history of consent changes (only the current state is stored).
+>
 > **Built 2026-12-01:** A7 at `/admin/waitlist`: signups by day and source with confirmed, marketing and product counts,
 > filters, and a CSV export (logged; no phone numbers; people who left are in neither).
 
