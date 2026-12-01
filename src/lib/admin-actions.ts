@@ -3,10 +3,11 @@
 // Thin on purpose: who is asking, and what they typed. admin-drops.ts checks the role, the rules and writes the log.
 import { redirect } from "next/navigation";
 import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdition, type DropProblem, type Result } from "./admin-drops";
+import { markDelivered, recordUnit, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
 import { fromVietnamInput } from "./drop-admin-rules";
 import { requireStaff } from "./staff-session";
 
-export type AdminState = { error?: DropProblem; values?: Record<string, string> };
+export type AdminState = { error?: DropProblem | FulfilProblem; values?: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -72,4 +73,35 @@ export async function updateEditionAction(_state: AdminState, form: FormData): P
   const editionId = input.text("edition");
   if (!UUID.test(editionId)) return { error: "gone", values: input.values() };
   return done(await updateEdition(me, editionId, input.terms()), input, dropPage(input.whole("number"), "saved"));
+}
+
+const orderDone = (result: FulfilResult, input: ReturnType<typeof read>, did: "packing" | "checked" | "shipped" | "delivered"): AdminState => {
+  if (!result.ok) return { error: result.error, values: input.values() };
+  redirect(`/admin/orders/${encodeURIComponent(input.text("order"))}?done=${did}`);
+};
+
+export async function startPackingAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("orders");
+  const input = read(form);
+  return orderDone(await startPacking(me, input.text("order")), input, "packing");
+}
+
+export async function recordUnitAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("orders");
+  const input = read(form);
+  const lineId = input.text("line");
+  if (!UUID.test(lineId)) return { error: "gone", values: input.values() };
+  return orderDone(await recordUnit(me, input.text("order"), lineId, input.text("serial"), input.text("qc")), input, "checked");
+}
+
+export async function shipOrderAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("orders");
+  const input = read(form);
+  return orderDone(await shipOrder(me, input.text("order"), input.text("carrier"), input.text("tracking")), input, "shipped");
+}
+
+export async function markDeliveredAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("orders");
+  const input = read(form);
+  return orderDone(await markDelivered(me, input.text("order")), input, "delivered");
 }

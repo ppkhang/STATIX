@@ -3,6 +3,14 @@ import type { orderStatus } from "../db/schema";
 
 export type OrderStatus = (typeof orderStatus.enumValues)[number];
 
+export const CARRIERS = ["ghn", "ghtk", "ahamove", "manual"] as const;
+
+/** A serial number or tracking code as typed or scanned. Null when it can't be one. */
+export function toCode(text: string): string | null {
+  const code = text.trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9._-]{3,59}$/.test(code) ? code : null;
+}
+
 export type Step = { status: OrderStatus; state: "done" | "now" | "later" };
 
 /**
