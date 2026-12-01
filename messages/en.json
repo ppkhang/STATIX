@@ -213,6 +213,7 @@
       "subject": "Order {number} confirmed",
       "body": "Your order {number} is confirmed.\n\n{items}\n\nTotal: {total}\n\nSee it here:\n{url}"
     },
+    "orderShipped": {"subject": "Your STATIX order {number} has shipped", "body": "Order {number} is on its way.\n\nCarrier: {carrier}\nTracking code: {tracking}\n\nSee your order:\n{url}"},
     "waitlistConfirm": {
       "subject": "Confirm your spot on the {drop} waitlist",
       "body": "Confirm your email to join the {drop} waitlist:\n{url}\n\nThe link works for {days} days. If you didn't ask for it, ignore this email and nothing happens.\n\nLeave the list, change what we send you or delete your data:\n{manage}"

@@ -3,7 +3,7 @@
 // Relative imports, so scripts/check-payments.ts can run this outside Next.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
-import { customerOrder, orderLine, physicalUnit, shipment } from "../db/schema";
+import { account, customerOrder, orderLine, physicalUnit, shipment } from "../db/schema";
 import { CARRIERS, toCode, type OrderStatus } from "./order-rules";
 import { audit, can, type Staff } from "./staff";
 
@@ -81,3 +81,12 @@ export const markDelivered = (actor: Staff, orderNo: string) =>
     await tx.update(shipment).set({ status: "delivered" }).where(eq(shipment.orderId, orderId));
     return move(tx, actor, orderId, "shipped", "delivered");
   });
+
+/** Who to tell that an order has shipped, and how it travels. Read after shipOrder() said ok. */
+export async function shippingNotice(orderNo: string) {
+  const [row] = await db.select({ to: account.email, carrier: shipment.carrier, tracking: shipment.trackingCode }).from(customerOrder)
+    .innerJoin(account, eq(customerOrder.accountId, account.id))
+    .innerJoin(shipment, eq(shipment.orderId, customerOrder.id))
+    .where(eq(customerOrder.orderNo, orderNo));
+  return row ?? null;
+}
