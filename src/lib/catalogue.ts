@@ -47,14 +47,14 @@ export async function getDrop(number?: number): Promise<DropSnapshot | null> {
 }
 
 const SHARED_MS = 1000; // with the 3 s poll, still inside NFR-004's 5 s
-const shared = new Map<number, { until: number; drop: Promise<DropSnapshot | null> }>();
+const shared = new Map<number | undefined, { until: number; drop: Promise<DropSnapshot | null> }>();
 
 /**
  * getDrop() for the polled counts: everyone asking within a second shares one count of the units. Only for showing;
  * buying reads the database itself. The clock is read fresh, since browsers set theirs by it.
  * shortcut: per server process, so each instance counts once a second.
  */
-export async function polledDrop(number: number): Promise<DropSnapshot | null> {
+export async function polledDrop(number?: number): Promise<DropSnapshot | null> {
   let held = shared.get(number);
   if (!held || held.until <= Date.now()) {
     const made = { until: Date.now() + SHARED_MS, drop: getDrop(number) };

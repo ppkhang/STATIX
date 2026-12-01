@@ -149,6 +149,7 @@ Schema changes: edit `src/db/schema.ts`, then `npm run db:generate` and `npm run
 | `src/app/(landing)/` | Landing page: the original `index.html` markup; script in `public/landing.js` |
 | `src/app/(site)/` | Shop, product (`/p/[slug]`), drop (`/drop/[number]`), account and policy pages, inside the shared menu and footer |
 | `src/components/` | Shared shell, auth stage and backdrop, catalogue, drop and product views |
+| `src/app/api/shop/` | Read-only product API for the [UCP](https://github.com/ppkhang/ucp-architecture) gateway, so AI agents can browse the store |
 | `src/lib/` | Drop status, catalogue/product content and media, auth rules and actions |
 | `src/app/globals.css` | Design tokens and the landing styles |
 | `src/db/` | Schema and client |
