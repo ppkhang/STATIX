@@ -15,7 +15,6 @@ export type DropSnapshot = {
 };
 
 /** One drop with its live counts, or the current one (drop-status.ts) when no number is given. */
-// shortcut: counts units on every poll; cache for 1-2 s (still inside NFR-004's 5 s) before drop-day traffic.
 export async function getDrop(number?: number): Promise<DropSnapshot | null> {
   const found = await db.select().from(dropRun)
     .where(and(ne(dropRun.state, "draft"), number === undefined ? undefined : eq(dropRun.number, number)));
@@ -45,6 +44,27 @@ export async function getDrop(number?: number): Promise<DropSnapshot | null> {
     nextAt: status.nextAt?.toISOString() ?? null,
     editions,
   };
+}
+
+const SHARED_MS = 1000; // with the 3 s poll, still inside NFR-004's 5 s
+const shared = new Map<number, { until: number; drop: Promise<DropSnapshot | null> }>();
+
+/**
+ * getDrop() for the polled counts: everyone asking within a second shares one count of the units. Only for showing;
+ * buying reads the database itself. The clock is read fresh, since browsers set theirs by it.
+ * shortcut: per server process, so each instance counts once a second.
+ */
+export async function polledDrop(number: number): Promise<DropSnapshot | null> {
+  let held = shared.get(number);
+  if (!held || held.until <= Date.now()) {
+    const made = { until: Date.now() + SHARED_MS, drop: getDrop(number) };
+    shared.set(number, (held = made));
+    // nothing found, or the query failed: don't keep it
+    const forget = () => { if (shared.get(number) === made) shared.delete(number); };
+    made.drop.then((found) => { if (!found) forget(); }, forget);
+  }
+  const drop = await held.drop;
+  return drop && { ...drop, serverNow: new Date().toISOString() };
 }
 
 /** "001" -> 1; anything that is not a small positive number -> null. */
