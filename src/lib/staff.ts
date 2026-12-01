@@ -70,6 +70,33 @@ export async function createStaff(email: string, role: Role, password: string): 
   });
 }
 
+/** Changes one staff account's access and ends all its sessions, as one step. Null: there's no such account. */
+async function changeAccess(email: string, action: "disable" | "reset_mfa", values: Partial<typeof adminUser.$inferInsert>) {
+  return db.transaction(async (tx) => {
+    const [me] = await tx.select().from(adminUser).where(eq(adminUser.email, email.trim().toLowerCase())).for("update");
+    // a disabled account has no password, and a new authenticator key mustn't look like it brings it back
+    if (!me || (action === "reset_mfa" && !me.passwordHash)) return null;
+    await tx.update(adminUser).set(values).where(eq(adminUser.id, me.id));
+    await tx.delete(adminSession).where(eq(adminSession.adminId, me.id));
+    await audit({ adminId: null, entity: "admin_user", entityId: me.id, action, newValue: { email: me.email } }, tx);
+    return me.id;
+  });
+}
+
+/**
+ * Takes a staff member's access away for good: signed out everywhere and unable to sign in. The row stays, because
+ * the audit log points at it. Run from the command line.
+ */
+export async function disableStaff(email: string): Promise<boolean> {
+  return (await changeAccess(email, "disable", { passwordHash: null, mfaSecret: null, mfaEnabled: false, totpLastStep: null })) !== null;
+}
+
+/** For a lost or replaced phone: a new authenticator key, shown once. The old key and every session stop working. */
+export async function resetMfa(email: string): Promise<string | null> {
+  const secret = base32(randomBytes(20));
+  return (await changeAccess(email, "reset_mfa", { mfaSecret: seal(secret), mfaEnabled: true, totpLastStep: null })) === null ? null : secret;
+}
+
 /**
  * Email, password and authenticator code together; every way of failing looks the same. Returns the session token
  * for the cookie (only its hash is stored), or null. An account without MFA can't sign in (US-087 AC2).
@@ -80,7 +107,9 @@ export async function signInStaff(email: string, password: string, code: string,
   return db.transaction(async (tx) => {
     // locked, so the same code sent twice at once signs in once
     const [me] = await tx.select().from(adminUser).where(eq(adminUser.id, row.id)).for("update");
-    const step = matchStep(unseal(me.mfaSecret!), code, now, me.totpLastStep);
+    // read again: access may have been taken away while the password was being checked
+    if (!me.mfaEnabled || !me.mfaSecret || me.passwordHash !== row.passwordHash) return null;
+    const step = matchStep(unseal(me.mfaSecret), code, now, me.totpLastStep);
     if (step === null) return null;
     await tx.update(adminUser).set({ totpLastStep: step }).where(eq(adminUser.id, me.id));
     const token = randomBytes(32).toString("base64url");

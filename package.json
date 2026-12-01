@@ -13,6 +13,8 @@
     "check:account": "node --env-file-if-exists=.env.local --import tsx scripts/check-account.ts",
     "check:staff": "node --env-file-if-exists=.env.local --import tsx scripts/check-staff.ts",
     "staff:create": "node --env-file-if-exists=.env.local --import tsx scripts/create-staff.ts",
+    "staff:remove": "node --env-file-if-exists=.env.local --import tsx scripts/staff-access.ts remove",
+    "staff:reset-mfa": "node --env-file-if-exists=.env.local --import tsx scripts/staff-access.ts reset-mfa",
     "check:drops": "node --env-file-if-exists=.env.local --import tsx scripts/check-drops.ts",
     "check:payments": "node --env-file-if-exists=.env.local --import tsx scripts/check-payments.ts",
     "check:holds": "node --env-file-if-exists=.env.local --import tsx scripts/check-holds.ts",
