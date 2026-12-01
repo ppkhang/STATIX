@@ -10,3 +10,4 @@ export const formatCount = (n: number) => count.format(n);
 export const formatVnd = (amount: number) => vnd.format(amount);
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 export const unitNumber = (n: number) => String(n).padStart(3, "0");
+export const dropPath = (number: number) => `/drop/${unitNumber(number)}`;

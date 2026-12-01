@@ -5,6 +5,8 @@ import ConsentBanner from "@/components/ConsentBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // share images and canonical links need the site's own address; set APP_URL for the build too
+  metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : undefined,
   title: "STATIX",
   description: "Four products. One system. Drop 001, numbered run.",
 };
