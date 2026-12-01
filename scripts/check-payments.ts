@@ -10,6 +10,7 @@ import { account, address, auditLog, customerOrder, dropRun, edition, editionUni
 import { deleteAccount } from "../src/lib/account-delete";
 import { customerProfile, searchCustomers } from "../src/lib/admin-customers";
 import { dashboard } from "../src/lib/admin-dashboard";
+import { markRefundSent } from "../src/lib/admin-refunds";
 import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
 import { searchOrders, staffOrder } from "../src/lib/admin-orders";
 import { findOrder, listOrders } from "../src/lib/orders";
@@ -347,6 +348,32 @@ async function main() {
   }
   assert.equal(new Set(ends).size, 2, "both endings were reached");
   ok(`a buyer cancelling while staff ship, 6 times (${[...new Set(ends)].join(", ")}): always exactly one`);
+
+  // recording a refund as sent
+  await reset();
+  await take(a);
+  await confirm(a, await start(a));
+  const [refundable] = await ordersOf(a);
+  await cancelOrder(a, refundable.orderNo);
+  const [due] = (await staffOrder(worker, refundable.orderNo))!.owed;
+  const [money] = await db.insert(adminUser).values({ email: `money${MAIL}`, role: "ops" }).returning();
+  const cashier = { id: money.id, email: money.email, role: money.role };
+  for (const role of ["fulfilment", "support", "community"] as const) {
+    assert.deepEqual(await markRefundSent({ ...cashier, role }, refundable.orderNo, due.id, "BANK-0001"), { ok: false, error: "denied" });
+  }
+  assert.deepEqual(await markRefundSent(cashier, refundable.orderNo, due.id, " "), { ok: false, error: "badReference" });
+  assert.deepEqual(await markRefundSent(cashier, "ST-NOTTHIS", due.id, "BANK-0001"), { ok: false, error: "gone" }, "another order's refund");
+  const owedBefore = (await dashboard(ops, TEST_DROP))!.owedVnd;
+  const marks = await Promise.all(Array.from({ length: 6 }, (_, i) => markRefundSent(cashier, refundable.orderNo, due.id, `BANK-000${i}`)));
+  assert.equal(marks.filter((r) => r.ok).length, 1);
+  assert.ok(marks.every((r) => r.ok || r.error === "alreadySent"));
+  assert.equal((await dashboard(ops, TEST_DROP))!.owedVnd, owedBefore - due.amountVnd);
+  const [done] = (await staffOrder(worker, refundable.orderNo))!.owed;
+  assert.equal(done.status, "sent");
+  assert.match(done.reference!, /^BANK-000\d$/);
+  assert.deepEqual((await findOrder(a, refundable.orderNo))!.refunds.map((r) => r.status), ["sent"], "the buyer's page drops 'not yet sent'");
+  assert.equal((await db.select().from(auditLog).where(and(eq(auditLog.entityId, due.id), eq(auditLog.action, "sent")))).length, 1);
+  ok("a refund is recorded as sent once, with a reference, by Owner or Ops only; it stops counting as owed");
 
   // paying and deleting the account at the same moment: never a paid order on a deleted account
   const spare = buyers.slice(3);

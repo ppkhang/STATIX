@@ -371,6 +371,8 @@ All staff pages need sign-in with MFA, show only what the user's role allows, an
 >
 > **Built 2026-12-01:** from A13, a read-only staff list for the Owner at `/admin/staff` (role, access, last sign-in).
 >
+> **Built 2026-12-01:** on the order page, Owner and Ops record a refund as **sent**, with a reference. It moves no money.
+>
 > **Built 2026-12-01:** A10 at `/admin/customers`, read only, for Support and the Owner (the Owner added to the role
 > listed here): search by email, phone or order number (nobody is listed without a search), then tier, orders, holds and
 > waitlist consent. Not built: tickets, and a history of consent changes (only the current state is stored).

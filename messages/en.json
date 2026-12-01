@@ -600,6 +600,10 @@
     "lastSignIn": "Last signed in",
     "access": { "active": "Active", "removed": "Removed", "noMfa": "No authenticator" },
     "staffNote": "Accounts are made, reset and removed from the command line: staff:create, staff:reset-mfa and staff:remove.",
+    "sent": "Sent",
+    "reference": "Reference",
+    "markSent": "Mark as sent",
+    "refundHow": "Send the money first, through the bank or the payment provider. This only records it, with their reference.",
     "fulfilment": "Fulfilment",
     "startPacking": "Start packing",
     "serial": "Serial number",
@@ -614,7 +618,7 @@
     "trackingCode": "Tracking code",
     "markShipped": "Mark as shipped",
     "markDelivered": "Mark as delivered",
-    "orderDid": { "packing": "Packing started.", "checked": "Unit saved.", "shipped": "Order marked as shipped.", "delivered": "Order marked as delivered." },
+    "orderDid": { "packing": "Packing started.", "checked": "Unit saved.", "shipped": "Order marked as shipped.", "delivered": "Order marked as delivered.", "refunded": "Refund recorded as sent." },
     "orderError": {
       "denied": "Your role can't change orders.",
       "gone": "That no longer exists. Reload the page.",
@@ -624,6 +628,8 @@
       "badQc": "Choose whether it passed.",
       "notChecked": "Every unit needs a saved serial number that passed.",
       "badCarrier": "Choose a carrier.",
+      "badReference": "A reference is 4 to 60 letters, digits, dots, dashes or underscores.",
+      "alreadySent": "This refund is already recorded as sent. Reload the page.",
       "badTracking": "A tracking code is 4 to 60 letters, digits, dots, dashes or underscores."
     },
     "dropError": {

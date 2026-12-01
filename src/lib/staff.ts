@@ -23,6 +23,8 @@ const PAGE_ROLES = {
   waitlist: ["owner", "community"],
   customers: ["owner", "support"],
   staff: ["owner"],
+  // not a page: who may record money as sent, on the order page
+  refunds: ["owner", "ops"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type AdminPage = keyof typeof PAGE_ROLES;
