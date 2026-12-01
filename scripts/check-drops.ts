@@ -7,6 +7,7 @@ import { and, asc, eq, gt, inArray, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, adminUser, auditLog, dropRun, edition, editionUnit, hold, invite, tier, waitlistEntry } from "../src/db/schema";
 import { addEdition, allVariants, closeDrop, createDrop, findDrop, scheduleDrop, updateDrop, updateEdition } from "../src/lib/admin-drops";
+import { claimInvites, inviteCounts, MAX_BATCH, sendInvites } from "../src/lib/invite-release";
 import { exportWaitlist, waitlistGroups } from "../src/lib/admin-waitlist";
 import { holdUnit } from "../src/lib/holds";
 import type { Staff } from "../src/lib/staff";
@@ -251,6 +252,43 @@ async function main() {
   assert.ok(rowsOut.find((line) => line.startsWith(`"a${MAIL}"`))!.endsWith('"yes"'));
   await db.delete(waitlistEntry).where(eq(waitlistEntry.dropId, listed.id));
   ok("the waitlist table and export are for Owner and Community, leave out people who left, and are logged");
+
+  // A5: releasing invites
+  await db.update(dropRun).set({ state: "scheduled", earlyAccessAt: new Date(Date.now() + hour), publicAt: new Date(Date.now() + 2 * hour) }).where(eq(dropRun.id, listed.id));
+  await db.insert(waitlistEntry).values(Array.from({ length: 12 }, (_, i) => ({
+    email: `invitee${i}${MAIL}`, emailNorm: `invitee${i}${MAIL}`, dropId: listed.id, status: i === 11 ? "pending" : "confirmed",
+    consentAt: new Date(), confirmedAt: new Date(Date.now() - (20 - i) * 60_000),
+  })));
+  for (const role of ["fulfilment", "support", "community"] as const) assert.deepEqual(await claimInvites(staff[role], number, 5), { ok: false, error: "denied" });
+  for (const bad of [0, -1, 1.5, Number.NaN, MAX_BATCH + 1]) assert.deepEqual(await claimInvites(staff.ops, number, bad), { ok: false, error: "badLimit" }, String(bad));
+  const presses = await Promise.all(Array.from({ length: 6 }, () => claimInvites(staff.ops, number, 4)));
+  const claimed = presses.flatMap((press) => (press.ok ? press.people : []));
+  assert.equal(claimed.length, 11, "every confirmed person once");
+  assert.equal(new Set(claimed.map((person) => person.id)).size, 11, "nobody twice");
+  assert.equal(presses.filter((press) => !press.ok && press.error === "nobody").length, 3);
+  assert.deepEqual(await inviteCounts(listed.id), { waiting: 0, invited: 11 });
+  const releases = (await db.select().from(auditLog).where(and(eq(auditLog.entityId, listed.id), eq(auditLog.action, "release_invites"))));
+  assert.deepEqual(releases.map((row) => (row.newValue as { count: number }).count).sort(), [3, 4, 4]);
+  ok("6 releases at once invite each confirmed person exactly once, for Owner and Ops only, and are logged");
+
+  // one email fails: only that person goes back in the queue
+  const batch = presses.find((press) => press.ok)!;
+  assert.ok(batch.ok);
+  const unlucky = batch.people[1];
+  const mailed: string[] = [];
+  const sent = await sendInvites(batch, async (to, _subject, text) => {
+    if (to === unlucky.email) throw new Error("expected by the check");
+    mailed.push(text);
+  });
+  assert.equal(sent, batch.people.length - 1);
+  assert.ok(mailed.every((text) => /\/invite\/[\w-]{43}/.test(text) && !text.includes("{")), "every email has its link filled in");
+  assert.deepEqual(await inviteCounts(listed.id), { waiting: 1, invited: 10 });
+  const retry = await claimInvites(staff.owner, number, 10);
+  assert.ok(retry.ok && retry.people.length === 1 && retry.people[0].id === unlucky.id);
+  await db.update(dropRun).set({ earlyAccessAt: new Date(Date.now() - 2 * hour), publicAt: new Date(Date.now() - hour) }).where(eq(dropRun.id, listed.id));
+  assert.deepEqual(await claimInvites(staff.ops, number, 5), { ok: false, error: "headStartOver" });
+  await db.delete(waitlistEntry).where(eq(waitlistEntry.dropId, listed.id));
+  ok("an invite whose email fails goes back in the queue; none go out after the public opening");
 }
 
 main()

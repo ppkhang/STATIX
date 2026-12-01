@@ -525,7 +525,7 @@
       "saved": "Changes saved.",
       "scheduled": "Drop scheduled. It now shows in the shop.",
       "closed": "Drop closed. Sales have ended.",
-      "added": "Edition added."
+      "added": "Edition added.", "released": "Invites are being sent."
     },
     "lockedNote": "Selling has started, so the times, sizes, prices and caps are fixed. People are buying on those terms.",
     "editions": "Editions",
@@ -555,6 +555,20 @@
     "noSignups": "No signups match.",
     "export": "Export CSV",
     "exportNote": "The file holds the email addresses of the signups in this table. Each export goes in the audit log. Send marketing only to rows marked marketing_consent = yes.",
+    "invites": "Early-access invites",
+    "inviteCounts": "{waiting} confirmed and waiting, {invited} invited.",
+    "inviteNote": "The longest waiting go first. Each gets a personal link by email that lasts until the public opening. An email that fails goes back in the queue.",
+    "releaseHowMany": "How many (up to {max})",
+    "release": "Release invites",
+    "inviteError": {
+      "denied": "Your role can't release invites.",
+      "gone": "That no longer exists. Reload the page.",
+      "inviteDrop": "Only a scheduled or running drop can send invites.",
+      "headStartOver": "The public opening has passed, so there is no head start left.",
+      "noEmail": "No way to send email is set up, so nobody was invited.",
+      "badLimit": "Enter a whole number from 1 to 500.",
+      "nobody": "Nobody confirmed is waiting for an invite."
+    },
     "fulfilment": "Fulfilment",
     "startPacking": "Start packing",
     "serial": "Serial number",

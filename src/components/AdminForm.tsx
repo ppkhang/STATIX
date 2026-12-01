@@ -18,7 +18,7 @@ type Props = {
   /** What the group of fields is for, read out to screen readers. */
   label: string;
   /** Which messages the action's error codes come from. */
-  errors?: "dropError" | "orderError";
+  errors?: "dropError" | "orderError" | "inviteError";
 };
 
 /** Every staff edit form: labelled fields, one inline error, and what was typed kept after it. */
