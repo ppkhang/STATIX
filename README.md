@@ -28,6 +28,16 @@ Each model is a live GLB you can drag to turn. Wire has no model yet.
 |---|---|
 | [![Static Signal 3D model on its product page](docs/screenshots/product-signal.png)](docs/screenshots/product-signal.png) | [![Static Stand 3D model on its product page](docs/screenshots/product-stand.png)](docs/screenshots/product-stand.png) |
 
+### In motion
+
+**From the lineup to the product.** The art pops out of the card, tunes in, then a blade cut turns the drawing into the 3D model.
+
+![Clicking a lineup card: the art pops out and becomes the 3D model](docs/screenshots/pop-out.webp)
+
+**Switching products.** A slanted wipe carries the next product in without reloading the page.
+
+![Wipe animation while switching between Static One, Signal and Stand](docs/screenshots/product-switch.webp)
+
 ### Lineup and drop
 
 | Lineup (`/#lineup`) | Drop (`/drop/001`) |
