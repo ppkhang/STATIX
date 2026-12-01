@@ -5,6 +5,9 @@ import { db } from "../db";
 import { customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, product, refund, variant, waitlistEntry } from "../db/schema";
 import { can, type Staff } from "./staff";
 
+/** Holds with this long or less left are "ending". */
+export const ENDING_MINUTES = 2;
+
 /** Money received and not owed back, as far as an order's status says. */
 const PAID = ["paid", "confirmed", "packing", "shipped", "delivered", "completed"] as const;
 
@@ -35,6 +38,7 @@ export async function dashboard(actor: Staff, number: number) {
   const runs = db.select({ id: edition.id }).from(edition).where(eq(edition.dropId, drop.id));
   const [holds] = await db.select({
     open: sql<number>`count(*) filter (where ${hold.status} = 'active' and ${hold.expiresAt} > now())::int`,
+    ending: sql<number>`count(*) filter (where ${hold.status} = 'active' and ${hold.expiresAt} > now() and ${hold.expiresAt} <= now() + make_interval(mins => ${ENDING_MINUTES}))::int`,
     people: sql<number>`count(distinct ${hold.accountId})::int`,
   }).from(hold).where(inArray(hold.editionId, runs));
 
@@ -46,12 +50,19 @@ export async function dashboard(actor: Staff, number: number) {
     people: sql<number>`count(distinct ${customerOrder.accountId})::int`,
     totalVnd: sql<string>`coalesce(sum(${customerOrder.totalVnd}), 0)`,
   }).from(customerOrder).where(and(ofDrop, inArray(customerOrder.status, [...PAID])));
+  // every try at paying, not orders: one order can take several
+  const [tries] = await db.select({
+    succeeded: sql<number>`count(*) filter (where ${payment.status} = 'succeeded')::int`,
+    failed: sql<number>`count(*) filter (where ${payment.status} = 'failed')::int`,
+    cancelled: sql<number>`count(*) filter (where ${payment.status} = 'cancelled')::int`,
+    waiting: sql<number>`count(*) filter (where ${payment.status} in ('created', 'pending'))::int`,
+  }).from(payment).innerJoin(customerOrder, eq(payment.orderId, customerOrder.id)).where(ofDrop);
   const [owed] = await db.select({ totalVnd: sql<string>`coalesce(sum(${refund.amountVnd}), 0)` }).from(refund)
     .innerJoin(payment, eq(refund.paymentId, payment.id)).innerJoin(customerOrder, eq(payment.orderId, customerOrder.id))
     .where(and(ofDrop, eq(refund.status, "pending")));
 
   return {
-    drop, editions, waitlist, holds,
+    drop, editions, waitlist, holds, tries,
     // sums come back as text: they can outgrow a 32-bit integer
     paid: { orders: paid.orders, people: paid.people, totalVnd: Number(paid.totalVnd) },
     owedVnd: Number(owed.totalVnd),

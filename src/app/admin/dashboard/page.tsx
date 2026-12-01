@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import AdminMeter from "@/components/AdminMeter";
 import AutoRefresh from "@/components/AutoRefresh";
 import styles from "@/components/admin.module.css";
-import { dashboard } from "@/lib/admin-dashboard";
+import { dashboard, ENDING_MINUTES } from "@/lib/admin-dashboard";
 import { listDrops } from "@/lib/admin-drops";
 import { getDrop, parseDropNumber } from "@/lib/catalogue";
 import { formatCount, formatVnd } from "@/lib/format";
@@ -26,6 +27,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin/dash
 
   const sum = (key: "size" | "left" | "held" | "sold" | "retired") => data?.editions.reduce((total, row) => total + row[key], 0) ?? 0;
   const [size, held, sold, retired] = [sum("size"), sum("held"), sum("sold"), sum("retired")];
+  const ended = data ? data.tries.succeeded + data.tries.failed + data.tries.cancelled : 0;
   const parts = [["sold", sold], ["held", held], ["retired", retired], ["left", sum("left")]] as const;
 
   return (
@@ -51,6 +53,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin/dash
             </div>
             <div className={`${styles.panel} ${styles.tile}`}>
               <dt>{t("openHolds")}</dt><dd className={`${styles.figure} ${styles.count}`}>{formatCount(data.holds.open)}</dd>
+              <dd className={styles.note2}>{t("endingSoon", { count: data.holds.ending, minutes: ENDING_MINUTES })}</dd>
             </div>
             <div className={`${styles.panel} ${styles.tile}`}>
               <dt>{t("waitlist")}</dt><dd className={`${styles.figure} ${styles.count}`}>{formatCount(data.waitlist.confirmed)}</dd>
@@ -76,6 +79,20 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin/dash
                 <span>{t("paidShort")}</span><AdminMeter size={data.holds.people} sold={data.paid.people} /><b>{formatCount(data.paid.people)}</b>
               </div>
               <p className={`${styles.quiet} ${styles.after}`}>{t("funnelNote")}</p>
+            </section>
+
+            <section className={styles.panel}>
+              <h2>{t("paymentTries")}</h2>
+              {/* of the tries that have ended: one still waiting is neither */}
+              <p className={styles.headline}>
+                <strong>{ended ? `${share(data.tries.succeeded, ended)}%` : "—"}</strong>
+                <span>{ended ? t("successRate", { count: ended }) : t("noTries")}</span>
+              </p>
+              <dl className={styles.facts}>
+                {(["succeeded", "failed", "cancelled", "waiting"] as const).map((key) => (
+                  <Fragment key={key}><dt>{t(`tries.${key}`)}</dt><dd>{formatCount(data.tries[key])}</dd></Fragment>
+                ))}
+              </dl>
             </section>
 
             <section className={`${styles.panel} ${styles.tile} ${styles.minor}`}>

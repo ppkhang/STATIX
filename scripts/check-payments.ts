@@ -222,6 +222,14 @@ async function main() {
   assert.deepEqual([board.holds.open, board.holds.people, board.paid.orders, board.paid.people], [1, 3, 1, 1]);
   assert.deepEqual([board.paid.totalVnd, board.owedVnd], [41_000, 41_000]);
   assert.deepEqual(board.waitlist, { confirmed: 0, pending: 0 });
+  assert.deepEqual(board.tries, { succeeded: 2, failed: 0, cancelled: 0, waiting: 0 });
+  assert.equal(board.holds.ending, 0);
+  await db.execute(sql`update hold set expires_at = now() + interval '90 seconds' where edition_id = ${run.id} and status = 'active'`);
+  assert.equal((await dashboard(ops, TEST_DROP))!.holds.ending, 1);
+  const declinedTry = await start(b);
+  assert.deepEqual((await dashboard(ops, TEST_DROP))!.tries, { succeeded: 2, failed: 0, cancelled: 0, waiting: 1 });
+  await confirm(b, declinedTry, "failed");
+  assert.deepEqual((await dashboard(ops, TEST_DROP))!.tries, { succeeded: 2, failed: 1, cancelled: 0, waiting: 0 });
   ok("the dashboard counts units, holds, paid orders and refunds owed, for Owner and Ops only");
 
   // back to the state the staff search below expects
