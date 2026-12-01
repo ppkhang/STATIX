@@ -1,8 +1,28 @@
+<div align="center">
+
 # STATIX
 
-Store for STATIX numbered desk-audio drops. Next.js 16, TypeScript, Postgres with Drizzle, next-intl (English only). Desktop-first.
+**Soft signal.** A store for numbered desk-audio drops, built as a design and product case study.
 
-Plan: [docs/BUILD.md](docs/BUILD.md) · Pages: [docs/PAGES_UI.md](docs/PAGES_UI.md) · Look: [DESIGN.md](DESIGN.md)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-0B0A0F?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-0B0A0F?logo=typescript)
+![Postgres](https://img.shields.io/badge/Postgres-0B0A0F?logo=postgresql)
+
+[![STATIX landing page](docs/screenshots/landing.png)](docs/screenshots/landing.png)
+
+[Case study](#a-case-study-in-launch-design) · [Screenshots](#screenshots) · [Run it locally](#run-it-locally) · [Design language](DESIGN.md) · [UI map](docs/PAGES_UI.md)
+
+</div>
+
+## Screenshots
+
+Captured from the local dev server at 1440 × 900.
+
+| Product (`/p/static-one`) | Drop (`/drop/001`) |
+|---|---|
+| [![STATIX product page](docs/screenshots/product.png)](docs/screenshots/product.png) | [![STATIX drop page](docs/screenshots/drop.png)](docs/screenshots/drop.png) |
+
+<p align="center"><a href="docs/screenshots/login.png"><img src="docs/screenshots/login.png" alt="STATIX log in page" width="70%"></a></p>
 
 ## A case study in launch design
 
@@ -64,7 +84,7 @@ The acceptance test is concrete: 10,000 concurrent holds on an edition of 50 mus
 |---|---|
 | Web | Next.js 16 with TypeScript, server-rendered product and drop pages for SEO and fast first load |
 | Data | Postgres with Drizzle; constraints enforce the unit pool |
-| Payments | VNPay and MoMo hosted pages; Stripe for international cards later |
+| Payments | Mock VNPay and MoMo today; real hosted pages planned, Stripe for international cards later |
 | Shipping | GHN primary, with GHTK and Ahamove as options |
 | 3D | GLB models loaded in the browser |
 | Testing | Concurrency test, webhook replay test, load test before launch |
@@ -79,25 +99,9 @@ The acceptance test is concrete: 10,000 concurrent holds on an edition of 50 mus
 - [x] UI map for all customer and admin pages
 - [ ] Wire 3D model
 - [ ] Answers to the open questions
-- [ ] Storefront build (release R1)
+- [ ] Storefront build (release R1): catalogue, accounts and waitlist done; checkout runs on mock payments; account area and admin partly built; not deployed
 
 *STATIX is a fictional brand for a design case study. Prices, edition sizes and policies are placeholders marked as assumptions in the requirements.*
-
-## Screenshots
-
-Captured from the local dev server at 1440 × 900.
-
-| Landing (`/`) | |
-|---|---|
-| [![STATIX landing page](docs/screenshots/landing.png)](docs/screenshots/landing.png) | |
-
-| Product (`/p/static-one`) | Drop (`/drop/001`) |
-|---|---|
-| [![STATIX product page](docs/screenshots/product.png)](docs/screenshots/product.png) | [![STATIX drop page](docs/screenshots/drop.png)](docs/screenshots/drop.png) |
-
-| Log in (`/login`) | |
-|---|---|
-| [![STATIX log in page](docs/screenshots/login.png)](docs/screenshots/login.png) | |
 
 ## Run it locally
 
@@ -128,4 +132,4 @@ Schema changes: edit `src/db/schema.ts`, then `npm run db:generate` and `npm run
 | `src/db/` | Schema and client |
 | `messages/` | Page text (English) |
 | `docs/screenshots/` | Screenshots shown above |
-| `index.html` | Original standalone landing, kept as the reference for `docs/INTERACTABLES.md` |
+| `docs/index.html` | Original standalone landing, kept as the reference for [`docs/INTERACTABLES.md`](docs/INTERACTABLES.md) |
