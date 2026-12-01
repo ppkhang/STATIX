@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { normalizeEmail } from "./auth-rules";
 import { formatDateTime } from "./format";
 import { getDrop } from "./catalogue";
-import { allow } from "./rate-limit";
+import { allow, SHARED_ADDRESS } from "./rate-limit";
 import { appUrl, canEmail, sendEmail } from "./senders";
 import { manageToken } from "./manage-token";
 import { currentDropId, issueLink, join } from "./waitlist";
@@ -22,7 +22,7 @@ export async function signUp(input: SignupInput, ip: string): Promise<SignupResu
   if (input.consent !== true) return { ok: false, error: "needConsent" };
   const drop = await currentDropId();
   if (!drop || !canEmail()) return { ok: false, error: "unavailable" };
-  if (!(await allow(`waitlist:ip:${ip}`, 10, HOUR)) || !(await allow(`waitlist:${email}`, 3, HOUR))) return { ok: false, error: "rateLimited" };
+  if (!(await allow(`waitlist:ip:${ip}`, SHARED_ADDRESS.waitlist, HOUR)) || !(await allow(`waitlist:${email}`, 3, HOUR))) return { ok: false, error: "rateLimited" };
 
   const { entry, outcome } = await join(email, drop.id, input.marketing === true, cleanSource(input.source));
   const t = await getTranslations("mail");

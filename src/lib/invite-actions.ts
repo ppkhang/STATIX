@@ -8,7 +8,7 @@ import { currentAccount } from "@/auth";
 import { formatDateTime } from "./format";
 import { inviteExpiry, inviteView } from "./invite-rules";
 import { acceptInvite, findInvite, issueInvite } from "./invites";
-import { allow, clientIp } from "./rate-limit";
+import { allow, clientIp, SHARED_ADDRESS } from "./rate-limit";
 import { appUrl, canEmail, sendEmail } from "./senders";
 import { manageUrl } from "./waitlist-signup";
 
@@ -34,7 +34,7 @@ export async function sendNewInvite(form: FormData) {
   const found = await findInvite(token);
   const expires = found && inviteExpiry(found.drop.publicAt, new Date());
   if (!found || !expires || found.invite.usedAt || found.entry.status !== "invited" || found.invite.expiresAt > new Date() || !canEmail()) redirect(page(token));
-  const ok = (await allow(`invite:ip:${clientIp(await headers())}`, 10, HOUR)) && (await allow(`invite:${found.entry.id}`, 3, HOUR));
+  const ok = (await allow(`invite:ip:${clientIp(await headers())}`, SHARED_ADDRESS.account, HOUR)) && (await allow(`invite:${found.entry.id}`, 3, HOUR));
   if (!ok) redirect(page(token, "?again=limited"));
   const t = await getTranslations("mail");
   const base = appUrl();

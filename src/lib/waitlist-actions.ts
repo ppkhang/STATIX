@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { toE164VN } from "./auth-rules";
-import { allow, clientIp } from "./rate-limit";
+import { allow, clientIp, SHARED_ADDRESS } from "./rate-limit";
 import { canEmail } from "./senders";
 import * as waitlist from "./waitlist";
 import { cleanInterests } from "./waitlist-rules";
@@ -34,7 +34,7 @@ export async function sendNewLink(form: FormData) {
   const token = field(form, "token");
   const found = await waitlist.findLink(token);
   if (found && found.entry.status === "pending" && canEmail()) {
-    const ok = (await allow(`waitlist-relink:ip:${clientIp(await headers())}`, 10, HOUR)) && (await allow(`waitlist:${found.entry.emailNorm}`, 3, HOUR));
+    const ok = (await allow(`waitlist-relink:ip:${clientIp(await headers())}`, SHARED_ADDRESS.waitlist, HOUR)) && (await allow(`waitlist:${found.entry.emailNorm}`, 3, HOUR));
     if (!ok) redirect(page(token, "?again=limited"));
     after(() => sendConfirmLink(found.entry.id, found.entry.email, found.drop));
     redirect(page(token, "?again=sent"));
