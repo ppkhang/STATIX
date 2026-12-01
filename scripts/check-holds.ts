@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, dropRun, edition, editionUnit, hold, invite, tier, variant, waitlistEntry } from "../src/db/schema";
-import { getDrop } from "../src/lib/catalogue";
+import { getDrop, polledDrop } from "../src/lib/catalogue";
 import { activeHolds, extendHold, holdUnit, releaseHold } from "../src/lib/holds";
 
 const TEST_DROP = 900_999;
@@ -129,6 +129,15 @@ async function main() {
   await db.update(dropRun).set({ earlyAccessAt: new Date(Date.now() + hour), publicAt: new Date(Date.now() + 2 * hour) }).where(eq(dropRun.id, drop.id));
   assert.deepEqual(await holdUnit(buyers[5], run.id), { ok: false, error: "notOpen" });
   ok("no phone, or not open yet: refused");
+
+  // the shared count mustn't carry "not open yet" past an opening
+  const opens = new Date(Date.now() + 500);
+  await db.update(dropRun).set({ earlyAccessAt: opens, publicAt: new Date(opens.getTime() + hour) }).where(eq(dropRun.id, drop.id));
+  assert.equal((await polledDrop(TEST_DROP))!.state, "scheduled");
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const opened = (await polledDrop(TEST_DROP))!;
+  assert.equal(opened.state, "early_access", "a snapshot counted before the opening was served after it");
+  ok("the shared count never outlives an opening time");
 }
 
 main()
