@@ -2,10 +2,12 @@
 
 // Thin on purpose: who is asking, and what they typed. admin-drops.ts checks the role, the rules and writes the log.
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { after } from "next/server";
 import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdition, type DropProblem, type Result } from "./admin-drops";
-import { markDelivered, recordUnit, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
+import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
 import { claimInvites, sendInvites, type ReleaseProblem } from "./invite-release";
+import { appUrl, canEmail, sendEmail } from "./senders";
 import { fromVietnamInput } from "./drop-admin-rules";
 import { requireStaff } from "./staff-session";
 
@@ -99,7 +101,24 @@ export async function recordUnitAction(_state: AdminState, form: FormData): Prom
 export async function shipOrderAction(_state: AdminState, form: FormData): Promise<AdminState> {
   const me = await requireStaff("orders");
   const input = read(form);
-  return orderDone(await shipOrder(me, input.text("order"), input.text("carrier"), input.text("tracking")), input, "shipped");
+  const orderNo = input.text("order");
+  const result = await shipOrder(me, orderNo, input.text("carrier"), input.text("tracking"));
+  // only the call that shipped it gets "ok", so this goes once
+  if (result.ok && canEmail()) await tellShipped(orderNo);
+  return orderDone(result, input, "shipped");
+}
+
+/** The shipping email (FR-065), sent after the response. A failure leaves the order shipped. */
+async function tellShipped(orderNo: string) {
+  const t = await getTranslations("mail");
+  const carriers = await getTranslations("admin.carrier");
+  after(async () => {
+    const notice = await shippingNotice(orderNo);
+    if (!notice) return;
+    const url = `${appUrl()}/account/orders/${orderNo}`;
+    await sendEmail(notice.to, t("orderShipped.subject", { number: orderNo }),
+      t("orderShipped.body", { number: orderNo, carrier: carriers(notice.carrier as "ghn"), tracking: notice.tracking ?? "", url }));
+  });
 }
 
 export async function markDeliveredAction(_state: AdminState, form: FormData): Promise<AdminState> {

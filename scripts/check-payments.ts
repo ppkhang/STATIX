@@ -10,7 +10,7 @@ import { account, address, auditLog, customerOrder, dropRun, edition, editionUni
 import { deleteAccount } from "../src/lib/account-delete";
 import { customerProfile, searchCustomers } from "../src/lib/admin-customers";
 import { dashboard } from "../src/lib/admin-dashboard";
-import { markDelivered, recordUnit, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
+import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
 import { searchOrders, staffOrder } from "../src/lib/admin-orders";
 import { findOrder, listOrders } from "../src/lib/orders";
 import { holdUnit, releaseHold } from "../src/lib/holds";
@@ -302,6 +302,8 @@ async function main() {
   assert.equal(await cancelOrder(a, one.no), false);
   const shipped = (await staffOrder(worker, one.no))!;
   assert.deepEqual(shipped.shipments.map((r) => [r.carrier, r.trackingCode, r.status]), [["ghn", "TRACK-1", "shipped"]]);
+  assert.deepEqual(await shippingNotice(one.no), { to: `buyer0${MAIL}`, carrier: "ghn", tracking: "TRACK-1" });
+  assert.equal(await shippingNotice(two.no), null, "not shipped");
   assert.deepEqual(shipped.checked.map((r) => [r.serialNo, r.qcResult]), [["SN-0002", "pass"]]);
   const midway = (await dashboard(ops, TEST_DROP))!;
   assert.equal(midway.paid.orders, 2, "packing and shipped orders still count as paid");
