@@ -111,7 +111,7 @@ All decorative layers sit behind content.
 - **Dot grid:** 1.6px accent dots on a 14px grid, 35% opacity, masked to fade leftward, right 55% of hero.
 - **Diagonal wedge:** `polygon(0 0, 100% 0, 62% 100%, 0 100%)`, left 34% of hero.
 - **Hero stack:** glow → frosted 24-point starburst, turning in 20 steps a second → accent quad filled with halftone (lavender with 2.5px black dots on a 12px grid) → the tilted Speaker photo with a 6px black edge and 14px black hard shadow → name tag (an ink paper card with a black edge and Doto name, tilted 6deg (clockwise) over the frame's bottom-left corner, with a 6px hard grey `#46464E` shadow; no tape). The halftone keeps the mostly black photo from blending in.
-- **Product art:** product photos, plus one comic-style illustration per product (violet burst, halftone, thick black outline) shown on lineup hover. The page uses `assets/*_art.webp`, cut out from the `*_2d.png` files, whose checkerboard is painted in rather than transparent.
+- **Product art:** product photos, plus one comic-style illustration per product (violet burst, halftone, thick black outline) shown on lineup hover. The page uses `assets/*_art.webp`, cut out from the `*_2d.png` files (no longer in the repo; see git history), whose checkerboard is painted in rather than transparent.
 - **Diamond:** not used on this page (it belonged to the removed hero status line).
 
 ### Manga / punk collage layer
