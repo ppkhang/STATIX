@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { adminSession, adminUser, auditLog } from "../src/db/schema";
-import { can, createStaff, disableStaff, readAudit, resetMfa, signInStaff, signOutStaff, staffFor } from "../src/lib/staff";
+import { can, createStaff, disableStaff, listStaff, readAudit, resetMfa, signInStaff, signOutStaff, staffFor } from "../src/lib/staff";
 import { codeAt } from "../src/lib/totp";
 
 const MAIL = "@staff.statix.test";
@@ -102,6 +102,15 @@ async function main() {
   assert.equal(await resetMfa(`nobody${MAIL}`), null);
   assert.deepEqual((await readAudit({ what: other.id })).map((row) => row.action).sort(), ["create", "disable", "reset_mfa", "sign_in", "sign_in"]);
   ok("resetting the authenticator or removing someone ends their sessions at once, and is logged");
+
+  const viewer = { id, email, role: "owner" as const };
+  for (const role of ["ops", "fulfilment", "support", "community"] as const) assert.equal(await listStaff({ ...viewer, role }), null);
+  const listed = (await listStaff(viewer))!.filter((row) => row.email.endsWith(MAIL));
+  const gone = listed.find((row) => row.id === other.id)!;
+  assert.equal(gone.access, "removed");
+  assert.ok(gone.lastSignIn instanceof Date && Math.abs(gone.lastSignIn.getTime() - Date.now()) < 600_000);
+  assert.ok(!Object.keys(gone).some((key) => /password|secret|mfa/i.test(key)), "no secrets leave the function");
+  ok("only the Owner can list staff, and the list carries no secrets");
 }
 
 main()

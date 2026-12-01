@@ -283,6 +283,11 @@ async function main() {
   assert.equal(sent, batch.people.length - 1);
   assert.ok(mailed.every((text) => /\/invite\/[\w-]{43}/.test(text) && !text.includes("{")), "every email has its link filled in");
   assert.deepEqual(await inviteCounts(listed.id), { waiting: 1, invited: 10 });
+  // confirmed, but already holding an invite: not waiting for one
+  const [holder] = batch.people;
+  await db.update(waitlistEntry).set({ status: "confirmed" }).where(eq(waitlistEntry.id, holder.id));
+  assert.deepEqual(await inviteCounts(listed.id), { waiting: 1, invited: 9 });
+  await db.update(waitlistEntry).set({ status: "invited" }).where(eq(waitlistEntry.id, holder.id));
   const retry = await claimInvites(staff.owner, number, 10);
   assert.ok(retry.ok && retry.people.length === 1 && retry.people[0].id === unlucky.id);
   await db.update(dropRun).set({ earlyAccessAt: new Date(Date.now() - 2 * hour), publicAt: new Date(Date.now() - hour) }).where(eq(dropRun.id, listed.id));

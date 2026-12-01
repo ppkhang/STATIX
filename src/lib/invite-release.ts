@@ -84,8 +84,10 @@ export async function sendInvites(claim: Claim, send: typeof sendEmail = sendEma
 
 /** For the drop's admin page: who is waiting, and how many have been sent a link. */
 export async function inviteCounts(dropId: string) {
+  // ${waitlistEntry}.id, not ${waitlistEntry.id}: in a one-table select Drizzle drops a column's table name, and
+  // inside the subquery a bare "id" would be the invite's
   const [row] = await db.select({
-    waiting: sql<number>`count(*) filter (where ${waitlistEntry.status} = 'confirmed' and not exists (select 1 from ${invite} i where i.entry_id = ${waitlistEntry.id}))::int`,
+    waiting: sql<number>`count(*) filter (where ${waitlistEntry.status} = 'confirmed' and not exists (select 1 from ${invite} i where i.entry_id = ${waitlistEntry}.id))::int`,
     invited: sql<number>`count(*) filter (where ${waitlistEntry.status} = 'invited')::int`,
   }).from(waitlistEntry).where(eq(waitlistEntry.dropId, dropId));
   return row;

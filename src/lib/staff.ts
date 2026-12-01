@@ -22,6 +22,7 @@ const PAGE_ROLES = {
   orders: ["owner", "ops", "fulfilment"],
   waitlist: ["owner", "community"],
   customers: ["owner", "support"],
+  staff: ["owner"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type AdminPage = keyof typeof PAGE_ROLES;
@@ -134,6 +135,22 @@ export async function signOutStaff(token: string) {
     const [ended] = await tx.delete(adminSession).where(eq(adminSession.tokenHash, sha256(token))).returning({ adminId: adminSession.adminId });
     if (ended) await audit({ adminId: ended.adminId, entity: "admin_user", entityId: ended.adminId, action: "sign_out" }, tx);
   });
+}
+
+/** Every staff account, whether it can still sign in, and when it last did. Null for anyone but the Owner. */
+export async function listStaff(actor: Staff) {
+  if (!can(actor.role, "staff")) return null;
+  const rows = await db.select({
+    id: adminUser.id, email: adminUser.email, role: adminUser.role, passwordHash: adminUser.passwordHash, mfa: adminUser.mfaEnabled,
+    // ${adminUser}.id keeps the table's name, which a one-table select drops from ${adminUser.id}
+    lastSignIn: sql<string | null>`(select max(a.at) from ${auditLog} a where a.admin_id = ${adminUser}.id and a.action = 'sign_in')`,
+  }).from(adminUser).orderBy(adminUser.email);
+  return rows.map(({ passwordHash, mfa, lastSignIn, ...row }) => ({
+    ...row,
+    // a removed account has no password left (disableStaff); without MFA there is no sign-in either
+    access: !passwordHash ? "removed" as const : mfa ? "active" as const : "noMfa" as const,
+    lastSignIn: lastSignIn ? new Date(lastSignIn) : null,
+  }));
 }
 
 export type AuditFilter = { who?: string; what?: string; from?: Date; before?: Date };
