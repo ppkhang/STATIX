@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 /** No page of its own: on to the dashboard, or the first page this role may open. */
 export default async function AdminIndex() {
   const me = await requireStaff("home");
-  const first = (["dashboard", "drops", "orders", "waitlist", "audit"] as const).find((page) => can(me.role, page));
+  const first = (["dashboard", "drops", "orders", "waitlist", "customers", "audit"] as const).find((page) => can(me.role, page));
   if (first) redirect(`/admin/${first}`);
-  // Support has no pages yet
+  // for a role added before it has any page
   const t = await getTranslations("admin");
   return (
     <>

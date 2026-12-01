@@ -8,6 +8,7 @@ import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, address, auditLog, customerOrder, dropRun, edition, editionUnit, hold, adminUser, orderLine, payment, physicalUnit, refund, shipment, tier, variant } from "../src/db/schema";
 import { deleteAccount } from "../src/lib/account-delete";
+import { customerProfile, searchCustomers } from "../src/lib/admin-customers";
 import { dashboard } from "../src/lib/admin-dashboard";
 import { markDelivered, recordUnit, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
 import { searchOrders, staffOrder } from "../src/lib/admin-orders";
@@ -248,6 +249,24 @@ async function main() {
   const seen = (await staffOrder(ops, target.orderNo))!;
   assert.deepEqual([seen.payments.length, seen.owed.length], [2, 2]);
   ok("staff find orders by number, email, phone or unit, see what's owed; Support and Community can't");
+
+  // A10: the customer lookup
+  const help = { ...ops, role: "support" as const };
+  for (const role of ["ops", "fulfilment", "community"] as const) {
+    assert.equal(await searchCustomers({ ...ops, role }, `buyer0${MAIL}`), null);
+    assert.equal(await customerProfile({ ...ops, role }, a), null);
+  }
+  await db.update(account).set({ phone: "+84900000321" }).where(eq(account.id, a));
+  for (const q of [`BUYER0${MAIL}`, "+84900000321", "0900 000 321", target.orderNo.toLowerCase()]) {
+    assert.deepEqual((await searchCustomers(help, q))!.map((row) => row.id), [a], q);
+  }
+  for (const q of ["", "bu", "%%%", "___"]) assert.deepEqual(await searchCustomers(help, q), [], `"${q}" finds nobody`);
+  const profile = (await customerProfile(help, a))!;
+  assert.deepEqual([profile.email, profile.orders.length, profile.consent.length], [`buyer0${MAIL}`, 1, 0]);
+  assert.ok(profile.holds.length >= 1);
+  assert.equal(await customerProfile(help, "not-an-id"), null);
+  assert.equal(await customerProfile(help, randomUUID()), null);
+  ok("Support and the Owner find a customer by email, phone or order number, never by browsing");
 
   // fulfilment: packing, units, shipping, delivery
   const [desk] = await db.insert(adminUser).values({ email: `desk${MAIL}`, role: "fulfilment" }).returning();
