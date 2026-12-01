@@ -20,3 +20,9 @@ export async function allow(key: string, max: number, windowSeconds: number): Pr
 
 // shortcut: trusts x-forwarded-for, which is only safe behind a proxy that overwrites it (Vercel does).
 export const clientIp = (headers: Headers) => headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+/**
+ * Per-address ceilings on what buyers do. An address is often shared by many real people, so these only stop a
+ * flood; the tighter limit on each step is per email, account or phone. Per hour, except sign-in (15 minutes).
+ */
+export const SHARED_ADDRESS = { signIn: 300, account: 60, check: 200, waitlist: 60 } as const;

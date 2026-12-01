@@ -1,13 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentAccount } from "@/auth";
 import { listAddresses, makeDefault, removeAddress, writeAddress } from "./addresses";
 import { safeNext } from "./auth-rules";
 import { cleanAddress, type AddressProblem } from "./checkout-rules";
 import { extendHold, holdUnit, releaseHold, type HoldResult } from "./holds";
-import { allow, clientIp } from "./rate-limit";
+import { allow } from "./rate-limit";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -20,8 +19,9 @@ export async function buy(_state: BuyState, form: FormData): Promise<BuyState> {
   if (!me) redirect(`/login?next=${encodeURIComponent(safeNext(form.get("from"), "/drop/001"))}`);
   const editionId = field(form, "edition");
   if (!UUID.test(editionId)) return { error: "unknown" };
-  // NFR-013: holds are what a bot would hammer
-  if (!(await allow(`hold:${me.id}`, 20, 600)) || !(await allow(`hold:ip:${clientIp(await headers())}`, 60, 600))) return { error: "rateLimited" };
+  // NFR-013: holds are what a bot would hammer. Per account only: buying takes a verified email and phone, and many
+  // real buyers share one address (mobile carriers, dorm and office Wi-Fi), most of all when a drop opens
+  if (!(await allow(`hold:${me.id}`, 20, 600))) return { error: "rateLimited" };
   const result = await holdUnit(me.id, editionId);
   if (!result.ok) return { error: result.error };
   redirect("/checkout");

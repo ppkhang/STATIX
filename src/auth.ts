@@ -6,7 +6,7 @@ import Google from "next-auth/providers/google";
 import { accountForGoogle, findByEmail, findById, type Account } from "@/lib/accounts";
 import { normalizeEmail, PASSWORD_MAX } from "@/lib/auth-rules";
 import { verifyPassword } from "@/lib/password";
-import { allow, clientIp } from "@/lib/rate-limit";
+import { allow, clientIp, SHARED_ADDRESS } from "@/lib/rate-limit";
 
 class RateLimited extends CredentialsSignin {
   code = "rate_limited";
@@ -27,7 +27,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = normalizeEmail(String(input.email ?? ""));
         const password = String(input.password ?? "");
         if (!email || !password || password.length > PASSWORD_MAX * 2) return null;
-        const ipOk = await allow(`login:ip:${clientIp(request.headers)}`, 20, 15 * 60);
+        const ipOk = await allow(`login:ip:${clientIp(request.headers)}`, SHARED_ADDRESS.signIn, 15 * 60);
         if (!ipOk || !(await allow(`login:email:${email}`, 10, 15 * 60))) throw new RateLimited();
         const row = await findByEmail(email);
         if (!(await verifyPassword(password, row?.passwordHash))) return null;

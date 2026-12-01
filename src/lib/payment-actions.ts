@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -9,7 +8,7 @@ import { formatVnd, unitNumber } from "./format";
 import { findOrder } from "./orders";
 import { isOnlineMethod, mockPaymentsOn } from "./payment-rules";
 import { cancelOrder, confirmPayment, findPayment, startPayment, type Reported, type StartResult } from "./payments";
-import { allow, clientIp } from "./rate-limit";
+import { allow } from "./rate-limit";
 import { appUrl, canEmail, sendEmail } from "./senders";
 
 export type PayState = { error?: Extract<StartResult, { ok: false }>["error"] | "agree" | "method" | "unavailable" | "rateLimited" };
@@ -27,7 +26,7 @@ export async function pay(_state: PayState, form: FormData): Promise<PayState> {
   if (!isOnlineMethod(method)) return { error: "method" };
   const key = field(form, "attempt");
   if (!UUID.test(key)) return { error: "badKey" };
-  if (!(await allow(`pay:${me.id}`, 20, 600)) || !(await allow(`pay:ip:${clientIp(await headers())}`, 60, 600))) return { error: "rateLimited" };
+  if (!(await allow(`pay:${me.id}`, 20, 600))) return { error: "rateLimited" }; // per account only, as for Buy
   const started = await startPayment(me.id, method, key);
   if (!started.ok) return { error: started.error };
   redirect(`/pay/mock/${started.txn}`);
