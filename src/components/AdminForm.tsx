@@ -17,10 +17,12 @@ type Props = {
   submit: string;
   /** What the group of fields is for, read out to screen readers. */
   label: string;
+  /** Which messages the action's error codes come from. */
+  errors?: "dropError" | "orderError";
 };
 
 /** Every staff edit form: labelled fields, one inline error, and what was typed kept after it. */
-export default function AdminForm({ action, fields = [], hidden, submit, label }: Props) {
+export default function AdminForm({ action, fields = [], hidden, submit, label, errors = "dropError" }: Props) {
   const t = useTranslations("admin");
   const [state, run, pending] = useActionState<AdminState, FormData>(action, {});
   const errorId = useId();
@@ -43,7 +45,7 @@ export default function AdminForm({ action, fields = [], hidden, submit, label }
         );
       })}
       <button type="submit" disabled={pending}>{submit}</button>
-      <p id={errorId} role="alert" className={styles.error}>{state.error ? t(`dropError.${state.error}`) : ""}</p>
+      <p id={errorId} role="alert" className={styles.error}>{state.error ? t(`${errors}.${state.error}` as "dropError.gone") : ""}</p>
     </form>
   );
 }

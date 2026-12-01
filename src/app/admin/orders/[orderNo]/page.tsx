@@ -1,17 +1,21 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import AdminForm from "@/components/AdminForm";
+import Toast from "@/components/Toast";
 import styles from "@/components/admin.module.css";
+import { markDeliveredAction, recordUnitAction, shipOrderAction, startPackingAction } from "@/lib/admin-actions";
 import { staffOrder } from "@/lib/admin-orders";
 import type { Address } from "@/lib/checkout-rules";
 import { formatDateTime, formatVnd, unitNumber } from "@/lib/format";
-import { timeline } from "@/lib/order-rules";
+import { CARRIERS, timeline } from "@/lib/order-rules";
 import { requireStaff } from "@/lib/staff-session";
 
 export const dynamic = "force-dynamic";
 
-/** A8, one order. Read only: serials, QC, shipments and staff refunds aren't built. */
-export default async function StaffOrder({ params }: PageProps<"/admin/orders/[orderNo]">) {
+/** A8, one order. Not built: carrier booking and labels (tracking is typed in) and staff refunds. */
+export default async function StaffOrder({ params, searchParams }: PageProps<"/admin/orders/[orderNo]">) {
   const me = await requireStaff("orders");
   const order = await staffOrder(me, (await params).orderNo);
   if (!order) notFound();
@@ -20,11 +24,15 @@ export default async function StaffOrder({ params }: PageProps<"/admin/orders/[o
   const shipTo = order.shipTo as Address;
   const at = (date: Date) => formatDateTime(date.toISOString());
   const steps = timeline(order.status, order.paymentMethod);
+  const asked = (await searchParams).done;
+  const did = (["packing", "checked", "shipped", "delivered"] as const).find((name) => name === asked);
+  const hidden = { order: order.orderNo };
 
   return (
     <>
       <nav><Link href="/admin/orders" className={styles.back}>← {t("allOrders")}</Link></nav>
       <h1>{order.orderNo} <span className={styles.chip} data-status={order.status}>{o(`status.${order.status}`)}</span></h1>
+      {did && <Toast key={randomUUID()} param="done" message={t(`orderDid.${did}`)} />}
       {steps && (
         <ol className={`${styles.panel} ${styles.steps}`} aria-label={o("progress")}>
           {steps.map((step) => (
@@ -64,12 +72,66 @@ export default async function StaffOrder({ params }: PageProps<"/admin/orders/[o
                 <strong>{line.name} · No. {unitNumber(line.number)} / {unitNumber(line.size)}</strong><br />
                 <span>{line.colour} · {line.drop}</span>
                 {order.released.includes(line.id) && <> · <b className={styles.alert}>{t("notTheirs")}</b></>}
+                {order.checked.filter((row) => row.lineId === line.id).map((row) => (
+                  <span key={row.serialNo}><br />{t("serial")} {row.serialNo} · {t(row.qcResult === "pass" ? "qcPass" : "qcFail")}</span>
+                ))}
               </div>
               <strong>{formatVnd(line.priceVnd)}</strong>
             </li>
           ))}
         </ul>
       </section>
+
+      {order.shipments.length > 0 && (
+        <section className={styles.panel}>
+          <h2>{o("tracking")}</h2>
+          {order.shipments.map((row) => <p key={row.id}>{t(`carrier.${row.carrier as "ghn"}`)} · {row.trackingCode}</p>)}
+        </section>
+      )}
+
+      {["paid", "confirmed", "packing", "shipped"].includes(order.status) && (
+        <section className={styles.panel}>
+          <h2>{t("fulfilment")}</h2>
+          {(order.status === "paid" || order.status === "confirmed") && (
+            <AdminForm action={startPackingAction} errors="orderError" hidden={hidden} submit={t("startPacking")} label={t("startPacking")} />
+          )}
+          {order.status === "packing" && (
+            <>
+              {order.lines.filter((line) => !order.released.includes(line.id)).map((line) => {
+                const saved = order.checked.find((row) => row.lineId === line.id);
+                const name = `${line.name} No. ${unitNumber(line.number)}`;
+                return (
+                  <div key={line.id}>
+                    <h3>{name}</h3>
+                    {/* the key gives a fresh form after each save, so it shows what is stored */}
+                    <AdminForm
+                      key={`${saved?.serialNo}-${saved?.qcResult}`}
+                      action={recordUnitAction} errors="orderError" hidden={{ ...hidden, line: line.id }} submit={t("saveUnit")} label={name}
+                      fields={[
+                        { name: "serial", label: t("serial"), value: saved?.serialNo },
+                        { name: "qc", label: t("qc"), value: saved?.qcResult ?? "", options: [{ value: "", label: t("qcChoose") }, { value: "pass", label: t("qcPass") }, { value: "fail", label: t("qcFail") }] },
+                      ]}
+                    />
+                  </div>
+                );
+              })}
+              <h3>{t("ship")}</h3>
+              <AdminForm
+                // fresh once a unit changes, so an old "not checked" error doesn't stay up
+                key={order.checked.map((row) => `${row.serialNo}-${row.qcResult}`).join()}
+                action={shipOrderAction} errors="orderError" hidden={hidden} submit={t("markShipped")} label={t("ship")}
+                fields={[
+                  { name: "carrier", label: t("carrierLabel"), options: CARRIERS.map((value) => ({ value, label: t(`carrier.${value}`) })) },
+                  { name: "tracking", label: t("trackingCode") },
+                ]}
+              />
+            </>
+          )}
+          {order.status === "shipped" && (
+            <AdminForm action={markDeliveredAction} errors="orderError" hidden={hidden} submit={t("markDelivered")} label={t("markDelivered")} />
+          )}
+        </section>
+      )}
 
       <div className={styles.split}>
         <section className={styles.panel}>

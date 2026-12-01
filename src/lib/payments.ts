@@ -4,7 +4,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../db";
-import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, refund } from "../db/schema";
+import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, physicalUnit, refund } from "../db/schema";
 import { shippingEstimateVnd } from "./checkout-rules";
 import type { OnlineMethod } from "./payment-rules";
 import { base32 } from "./totp";
@@ -251,6 +251,8 @@ export async function cancelOrder(accountId: string, orderNo: string): Promise<b
       .where(and(eq(orderLine.orderId, order.id), isNull(orderLine.releasedAt)));
     if (units.length) {
       await tx.update(editionUnit).set({ status: "retired", holdId: null, heldUntil: null }).where(inArray(editionUnit.id, units.map((row) => row.id)));
+      // a device picked while packing goes back on the shelf, free for another order (the audit log keeps what was scanned)
+      await tx.delete(physicalUnit).where(inArray(physicalUnit.editionUnitId, units.map((row) => row.id)));
     }
     await tx.update(customerOrder).set({ status: "cancelled" }).where(eq(customerOrder.id, order.id));
     return true;

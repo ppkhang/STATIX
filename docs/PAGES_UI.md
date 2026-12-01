@@ -359,6 +359,10 @@ All staff pages need sign-in with MFA, show only what the user's role allows, an
 > The same can happen between a late payment and the number's previous holder pressing Buy again. A real provider's
 > notification handler must answer non-2xx on an error, so the provider sends it again.
 
+> **Built 2026-12-01:** A8 fulfilment on the order page: start packing, a serial and QC result for each unit, shipping once
+> every unit has passed (carrier and tracking code typed by staff), then mark delivered. Not built: carrier booking,
+> labels, tracking sync, a shipping email, marking an order completed, staff cancel and refund, finding an order by serial.
+
 | # | Page | Main interactables | Roles | Reqs |
 |---|---|---|---|---|
 | A1 | **Sign in + MFA** | Email, password, 6-digit authenticator code | All | FR-087 |

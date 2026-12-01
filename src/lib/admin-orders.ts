@@ -1,8 +1,8 @@
-// A8, read only for now: finding orders, and the refunds that are owed. The role check is here, with the data, so
+// A8: finding orders (admin-fulfilment.ts changes them), and the refunds that are owed. The role check is here, with the data, so
 // no route to it can skip it. Relative imports, so scripts/check-payments.ts can run this outside Next.
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "../db";
-import { account, customerOrder, dropRun, edition, editionUnit, orderLine, payment, refund } from "../db/schema";
+import { account, customerOrder, dropRun, edition, editionUnit, orderLine, payment, physicalUnit, refund } from "../db/schema";
 import { toE164VN } from "./auth-rules";
 import { findOrder } from "./orders";
 import { can, type Staff } from "./staff";
@@ -57,5 +57,8 @@ export async function staffOrder(actor: Staff, orderNo: string) {
   // a released line no longer claims its number: worth showing, so nobody ships it
   const released = (await db.select({ id: orderLine.id }).from(orderLine)
     .where(and(eq(orderLine.orderId, order.id), sql`not ${isNull(orderLine.releasedAt)}`))).map((row) => row.id);
-  return { ...order, email: found.email, payments, owed, released };
+  const checked = await db.select({ lineId: orderLine.id, serialNo: physicalUnit.serialNo, qcResult: physicalUnit.qcResult }).from(orderLine)
+    .innerJoin(physicalUnit, eq(physicalUnit.editionUnitId, orderLine.editionUnitId))
+    .where(and(eq(orderLine.orderId, order.id), isNull(orderLine.releasedAt)));
+  return { ...order, email: found.email, payments, owed, released, checked };
 }

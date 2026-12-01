@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
-import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, refund, tier, variant } from "../src/db/schema";
+import { account, address, auditLog, customerOrder, dropRun, edition, editionUnit, hold, adminUser, orderLine, payment, physicalUnit, refund, shipment, tier, variant } from "../src/db/schema";
 import { deleteAccount } from "../src/lib/account-delete";
 import { dashboard } from "../src/lib/admin-dashboard";
+import { markDelivered, recordUnit, shipOrder, startPacking } from "../src/lib/admin-fulfilment";
 import { searchOrders, staffOrder } from "../src/lib/admin-orders";
 import { findOrder, listOrders } from "../src/lib/orders";
 import { holdUnit, releaseHold } from "../src/lib/holds";
@@ -32,9 +33,20 @@ async function cleanUp() {
     const paid = (await db.select({ id: payment.id }).from(payment).where(inArray(payment.orderId, orders))).map((p) => p.id);
     if (paid.length) await db.delete(refund).where(inArray(refund.paymentId, paid));
     await db.delete(payment).where(inArray(payment.orderId, orders));
+    await db.delete(shipment).where(inArray(shipment.orderId, orders));
     await db.delete(orderLine).where(inArray(orderLine.orderId, orders));
     await db.delete(customerOrder).where(inArray(customerOrder.id, orders));
   }
+  const staff = (await db.select({ id: adminUser.id }).from(adminUser).where(like(adminUser.email, `%${MAIL}`))).map((a) => a.id);
+  if (staff.length) {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`); // the audit log refuses deletes
+      await tx.delete(auditLog).where(inArray(auditLog.adminId, staff));
+      await tx.execute(sql`set local session_replication_role = origin`);
+      await tx.delete(adminUser).where(inArray(adminUser.id, staff));
+    });
+  }
+  if (units.length) await db.delete(physicalUnit).where(inArray(physicalUnit.editionUnitId, units));
   if (editions.length) {
     await db.delete(editionUnit).where(inArray(editionUnit.editionId, editions));
     await db.delete(hold).where(inArray(hold.editionId, editions));
@@ -72,9 +84,11 @@ async function main() {
       const paid = (await db.select({ id: payment.id }).from(payment).where(inArray(payment.orderId, orders))).map((p) => p.id);
       if (paid.length) await db.delete(refund).where(inArray(refund.paymentId, paid));
       await db.delete(payment).where(inArray(payment.orderId, orders));
+      await db.delete(shipment).where(inArray(shipment.orderId, orders));
       await db.delete(orderLine).where(inArray(orderLine.orderId, orders));
       await db.delete(customerOrder).where(inArray(customerOrder.id, orders));
     }
+    await db.delete(physicalUnit).where(inArray(physicalUnit.editionUnitId, units));
     await db.update(editionUnit).set({ status: "available", holdId: null, heldUntil: null }).where(eq(editionUnit.editionId, run.id));
     await db.delete(hold).where(eq(hold.editionId, run.id));
   };
@@ -234,6 +248,76 @@ async function main() {
   const seen = (await staffOrder(ops, target.orderNo))!;
   assert.deepEqual([seen.payments.length, seen.owed.length], [2, 2]);
   ok("staff find orders by number, email, phone or unit, see what's owed; Support and Community can't");
+
+  // fulfilment: packing, units, shipping, delivery
+  const [desk] = await db.insert(adminUser).values({ email: `desk${MAIL}`, role: "fulfilment" }).returning();
+  const worker = { id: desk.id, email: desk.email, role: desk.role };
+  const buy = async (who: string) => {
+    await take(who);
+    await confirm(who, await start(who));
+    const [order] = await ordersOf(who);
+    const [line] = (await staffOrder(worker, order.orderNo))!.lines;
+    return { no: order.orderNo, line: line.id };
+  };
+  const statusOf = async (who: string) => (await ordersOf(who))[0].status;
+
+  await reset();
+  const one = await buy(a);
+  const two = await buy(b);
+  assert.deepEqual(await startPacking({ ...worker, role: "support" }, one.no), { ok: false, error: "denied" });
+  assert.deepEqual(await recordUnit(worker, one.no, one.line, "SN-0001", "pass"), { ok: false, error: "wrongStatus" });
+  assert.deepEqual(await shipOrder(worker, one.no, "ghn", "TRACK-1"), { ok: false, error: "wrongStatus" });
+  assert.deepEqual(await startPacking(worker, one.no), { ok: true });
+  assert.deepEqual(await startPacking(worker, two.no), { ok: true });
+  assert.deepEqual(await shipOrder(worker, one.no, "ghn", "TRACK-1"), { ok: false, error: "notChecked" });
+  assert.deepEqual(await recordUnit(worker, one.no, two.line, "SN-0001", "pass"), { ok: false, error: "gone" }, "another order's line");
+  assert.deepEqual(await recordUnit(worker, one.no, one.line, "SN-0001", "fail"), { ok: true });
+  assert.deepEqual(await shipOrder(worker, one.no, "ghn", "TRACK-1"), { ok: false, error: "notChecked" }, "failed QC");
+  assert.deepEqual(await recordUnit(worker, one.no, one.line, "sn-0002", "pass"), { ok: true }, "swapped");
+  assert.deepEqual(await recordUnit(worker, two.no, two.line, "SN-0002", "pass"), { ok: false, error: "serialUsed" });
+  assert.deepEqual(await shipOrder(worker, one.no, "pigeon", "TRACK-1"), { ok: false, error: "badCarrier" });
+  assert.deepEqual(await shipOrder(worker, one.no, "ghn", " "), { ok: false, error: "badTracking" });
+  assert.deepEqual(await markDelivered(worker, one.no), { ok: false, error: "wrongStatus" });
+  const ships = await Promise.all(Array.from({ length: 8 }, () => shipOrder(worker, one.no, "ghn", "TRACK-1")));
+  assert.equal(ships.filter((r) => r.ok).length, 1);
+  assert.equal(await cancelOrder(a, one.no), false);
+  const shipped = (await staffOrder(worker, one.no))!;
+  assert.deepEqual(shipped.shipments.map((r) => [r.carrier, r.trackingCode, r.status]), [["ghn", "TRACK-1", "shipped"]]);
+  assert.deepEqual(shipped.checked.map((r) => [r.serialNo, r.qcResult]), [["SN-0002", "pass"]]);
+  const midway = (await dashboard(ops, TEST_DROP))!;
+  assert.equal(midway.paid.orders, 2, "packing and shipped orders still count as paid");
+  assert.deepEqual(await markDelivered(worker, one.no), { ok: true });
+  assert.equal(await statusOf(a), "delivered");
+  assert.equal((await staffOrder(worker, one.no))!.shipments[0].status, "delivered");
+  const actions = (await db.select().from(auditLog).where(eq(auditLog.adminId, worker.id))).map((r) => r.action).sort();
+  assert.deepEqual(actions, ["delivered", "packing", "packing", "shipped", "unit_checked", "unit_checked"]);
+  ok("fulfilment: only in order, only with a passed unit, one shipment from 8 clicks, every change logged");
+
+  const ends: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    await reset();
+    const order = await buy(a);
+    await startPacking(worker, order.no);
+    await recordUnit(worker, order.no, order.line, `RACE-${i}`, "pass");
+    // whoever is meant to lose starts a little later, so both endings are reached
+    const later = <T,>(ms: number, run: () => Promise<T>) => new Promise<void>((resolve) => setTimeout(resolve, ms)).then(run);
+    const [sent, cancelled] = await Promise.all([
+      later(i % 2 ? 60 : 0, () => shipOrder(worker, order.no, "ghn", `RACE-${i}`)),
+      later(i % 2 ? 0 : 60, () => cancelOrder(a, order.no)),
+    ]);
+    assert.notEqual(sent.ok, cancelled, "exactly one of shipping and cancelling");
+    assert.equal(await statusOf(a), sent.ok ? "shipped" : "cancelled");
+    assert.equal((await refundsOf(a)).length, sent.ok ? 0 : 1);
+    assert.equal((await staffOrder(worker, order.no))!.shipments.length, sent.ok ? 1 : 0);
+    ends.push(sent.ok ? "shipped" : "cancelled");
+    if (cancelled) {
+      const next = await buy(b);
+      await startPacking(worker, next.no);
+      assert.deepEqual(await recordUnit(worker, next.no, next.line, `RACE-${i}`, "pass"), { ok: true }, "the serial is free again");
+    }
+  }
+  assert.equal(new Set(ends).size, 2, "both endings were reached");
+  ok(`a buyer cancelling while staff ship, 6 times (${[...new Set(ends)].join(", ")}): always exactly one`);
 
   // paying and deleting the account at the same moment: never a paid order on a deleted account
   const spare = buyers.slice(3);
