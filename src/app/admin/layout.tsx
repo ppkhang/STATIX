@@ -26,6 +26,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               {can(me.role, "dashboard") && <NavLink href="/admin/dashboard" within={["/admin/dashboard"]}>{t("dashboard")}</NavLink>}
               {can(me.role, "drops") && <NavLink href="/admin/drops" within={["/admin/drops"]}>{t("drops")}</NavLink>}
               {can(me.role, "orders") && <NavLink href="/admin/orders" within={["/admin/orders"]}>{t("orders")}</NavLink>}
+              {can(me.role, "waitlist") && <NavLink href="/admin/waitlist" within={["/admin/waitlist"]}>{t("waitlistTitle")}</NavLink>}
               {can(me.role, "audit") && <NavLink href="/admin/audit" within={["/admin/audit"]}>{t("audit")}</NavLink>}
             </nav>
             <span className={styles.who}>{me.email} · {t(`roles.${me.role}`)}</span>

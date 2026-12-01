@@ -24,3 +24,28 @@ export function cleanSource(raw: unknown): Record<string, string> | null {
 
 /** Product interests: known slugs only, each once. */
 export const cleanInterests = (picked: string[], known: string[]) => known.filter((slug) => picked.includes(slug));
+
+/**
+ * A spreadsheet runs a cell that starts like a formula, and a campaign tag comes straight from a link anyone can
+ * write. Such a cell gets a leading apostrophe; every cell is quoted.
+ */
+const csvCell = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replaceAll('"', '""')}"`;
+
+export const csv = (rows: string[][]) => rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+
+/** A day typed into a filter, as the start of that day in Vietnam. */
+export function vietnamDay(value: string): Date | undefined {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00+07:00`) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
+
+/** The admin waitlist filters, read the same way for the table and for the export. */
+export function waitlistFilter(field: (name: string) => string) {
+  const to = vietnamDay(field("to"));
+  return {
+    drop: /^[1-9]\d{0,5}$/.test(field("drop")) ? Number(field("drop")) : undefined,
+    product: /^[a-z0-9-]{1,60}$/.test(field("product")) ? field("product") : undefined,
+    from: vietnamDay(field("from")),
+    before: to && new Date(to.getTime() + 86_400_000), // "to" includes that whole day
+  };
+}

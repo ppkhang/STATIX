@@ -20,6 +20,7 @@ const PAGE_ROLES = {
   dashboard: ["owner", "ops"],
   drops: ["owner", "ops"],
   orders: ["owner", "ops", "fulfilment"],
+  waitlist: ["owner", "community"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type AdminPage = keyof typeof PAGE_ROLES;
