@@ -6,9 +6,11 @@ import AdminForm from "@/components/AdminForm";
 import AdminMeter from "@/components/AdminMeter";
 import Toast from "@/components/Toast";
 import styles from "@/components/admin.module.css";
-import { addEditionAction, closeDropAction, scheduleDropAction, updateDropAction, updateEditionAction } from "@/lib/admin-actions";
+import { addEditionAction, closeDropAction, releaseInvitesAction, scheduleDropAction, updateDropAction, updateEditionAction } from "@/lib/admin-actions";
 import { allVariants, findDrop } from "@/lib/admin-drops";
 import { getDrop, parseDropNumber } from "@/lib/catalogue";
+import { inviteCounts, MAX_BATCH } from "@/lib/invite-release";
+import { inviteExpiry } from "@/lib/invite-rules";
 import { salesStarted, toVietnamInput } from "@/lib/drop-admin-rules";
 import { formatCount, formatDateTime, formatVnd, unitNumber } from "@/lib/format";
 import { requireStaff } from "@/lib/staff-session";
@@ -22,10 +24,13 @@ export default async function Drop({ params, searchParams }: PageProps<"/admin/d
   const drop = number === null ? null : await findDrop(number);
   if (!drop) notFound();
   const asked = (await searchParams).done;
-  const did = (["created", "saved", "scheduled", "closed", "added"] as const).find((name) => name === asked);
+  const did = (["created", "saved", "scheduled", "closed", "added", "released"] as const).find((name) => name === asked);
   const t = await getTranslations("admin");
   const d = await getTranslations("drop");
   const live = await getDrop(drop.number);
+  // invites are only a head start: nothing to release for a draft, a closed drop, or once the public opening has passed
+  const inviting = drop.state !== "draft" && drop.state !== "closed" && inviteExpiry(drop.publicAt, new Date()) !== null;
+  const invites = inviting ? await inviteCounts(drop.id) : null;
   const locked = salesStarted(drop, new Date());
   const hidden = { number: String(drop.number) };
   const spare = (await allVariants()).filter((v) => !drop.editions.some((row) => row.variantId === v.id));
@@ -98,6 +103,23 @@ export default async function Drop({ params, searchParams }: PageProps<"/admin/d
               ...terms(),
             ]}
           /></div>
+        </>
+      )}
+
+      {invites && (
+        <>
+          <h2>{t("invites")}</h2>
+          <p>{t("inviteCounts", { waiting: invites.waiting, invited: invites.invited })}</p>
+          {invites.waiting > 0 && (
+            <div className={styles.panel}>
+              <p className={styles.quiet}>{t("inviteNote")}</p>
+              <AdminForm
+                key={`${invites.waiting}-${invites.invited}`}
+                action={releaseInvitesAction} errors="inviteError" hidden={hidden} submit={t("release")} label={t("invites")}
+                fields={[{ name: "limit", label: t("releaseHowMany", { max: MAX_BATCH }), type: "number", value: String(Math.min(invites.waiting, 50)) }]}
+              />
+            </div>
+          )}
         </>
       )}
 

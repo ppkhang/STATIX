@@ -4,13 +4,16 @@ import { and, asc, eq, gt, isNotNull, isNull, ne, notExists, sql } from "drizzle
 import { db } from "../db";
 import { account, dropRun, invite, tier, waitlistEntry } from "../db/schema";
 
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+/** What is stored for an invite link. */
+export const hashInvite = (token: string) => createHash("sha256").update(token).digest("hex");
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Confirmed people on a drop's list who haven't been sent an invite yet, longest waiting first. */
-export async function awaitingInvite(dropId: string, limit?: number) {
-  const query = db.select({ id: waitlistEntry.id, email: waitlistEntry.emailNorm }).from(waitlistEntry)
+export async function awaitingInvite(dropId: string, limit?: number, from: Pick<typeof db, "select"> = db) {
+  const query = from.select({ id: waitlistEntry.id, email: waitlistEntry.emailNorm }).from(waitlistEntry)
     .where(and(eq(waitlistEntry.dropId, dropId), eq(waitlistEntry.status, "confirmed"),
-      notExists(db.select({ one: sql`1` }).from(invite).where(eq(invite.entryId, waitlistEntry.id)))))
+      notExists(from.select({ one: sql`1` }).from(invite).where(eq(invite.entryId, waitlistEntry.id)))))
     .orderBy(asc(waitlistEntry.confirmedAt));
   return limit ? query.limit(limit) : query;
 }
@@ -24,13 +27,14 @@ export async function invitedTo(accountId: string, dropId: string, from: Pick<ty
 }
 
 /** A new link replaces any earlier unused one (except `keep`). Returns the raw token for the email; only its hash is kept. */
-export async function issueInvite(entryId: string, expiresAt: Date, { keep }: { keep?: string } = {}): Promise<string> {
+export async function issueInvite(entryId: string, expiresAt: Date, { keep, into }: { keep?: string; into?: Tx } = {}): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  await db.transaction(async (tx) => {
+  const make = async (tx: Tx) => {
     await tx.delete(invite).where(and(eq(invite.entryId, entryId), isNull(invite.usedAt), keep ? ne(invite.id, keep) : undefined));
-    await tx.insert(invite).values({ entryId, tokenHash: sha256(token), expiresAt });
+    await tx.insert(invite).values({ entryId, tokenHash: hashInvite(token), expiresAt });
     await tx.update(waitlistEntry).set({ status: "invited" }).where(eq(waitlistEntry.id, entryId));
-  });
+  };
+  await (into ? make(into) : db.transaction(make));
   return token;
 }
 
@@ -38,7 +42,7 @@ export async function findInvite(token: string) {
   const [row] = await db.select({ invite, entry: waitlistEntry, drop: dropRun }).from(invite)
     .innerJoin(waitlistEntry, eq(invite.entryId, waitlistEntry.id))
     .innerJoin(dropRun, eq(waitlistEntry.dropId, dropRun.id))
-    .where(eq(invite.tokenHash, sha256(token)));
+    .where(eq(invite.tokenHash, hashInvite(token)));
   return row;
 }
 
@@ -49,7 +53,7 @@ export async function findInvite(token: string) {
 export async function acceptInvite(token: string, accountId: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [used] = await tx.update(invite).set({ usedAt: new Date(), accountId })
-      .where(and(eq(invite.tokenHash, sha256(token)), isNull(invite.usedAt), gt(invite.expiresAt, new Date())))
+      .where(and(eq(invite.tokenHash, hashInvite(token)), isNull(invite.usedAt), gt(invite.expiresAt, new Date())))
       .returning({ id: invite.id });
     if (!used) return false;
     const [mine] = await tx.select({ code: tier.code }).from(account).innerJoin(tier, eq(account.tierId, tier.id)).where(eq(account.id, accountId));

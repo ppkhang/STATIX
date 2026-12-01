@@ -2,12 +2,14 @@
 
 // Thin on purpose: who is asking, and what they typed. admin-drops.ts checks the role, the rules and writes the log.
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdition, type DropProblem, type Result } from "./admin-drops";
 import { markDelivered, recordUnit, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
+import { claimInvites, sendInvites, type ReleaseProblem } from "./invite-release";
 import { fromVietnamInput } from "./drop-admin-rules";
 import { requireStaff } from "./staff-session";
 
-export type AdminState = { error?: DropProblem | FulfilProblem; values?: Record<string, string> };
+export type AdminState = { error?: DropProblem | FulfilProblem | ReleaseProblem; values?: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -104,4 +106,15 @@ export async function markDeliveredAction(_state: AdminState, form: FormData): P
   const me = await requireStaff("orders");
   const input = read(form);
   return orderDone(await markDelivered(me, input.text("order")), input, "delivered");
+}
+
+export async function releaseInvitesAction(_state: AdminState, form: FormData): Promise<AdminState> {
+  const me = await requireStaff("drops");
+  const input = read(form);
+  const number = input.whole("number");
+  const claim = await claimInvites(me, number || 0, input.whole("limit"));
+  if (!claim.ok) return { error: claim.error, values: input.values() };
+  // sent after the response: a few hundred emails are too slow to wait for
+  after(() => sendInvites(claim));
+  redirect(`/admin/drops/${number}?done=released`);
 }
