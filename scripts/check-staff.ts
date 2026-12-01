@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { adminSession, adminUser, auditLog } from "../src/db/schema";
-import { can, createStaff, readAudit, signInStaff, signOutStaff, staffFor } from "../src/lib/staff";
+import { can, createStaff, disableStaff, readAudit, resetMfa, signInStaff, signOutStaff, staffFor } from "../src/lib/staff";
 import { codeAt } from "../src/lib/totp";
 
 const MAIL = "@staff.statix.test";
@@ -82,6 +82,26 @@ async function main() {
   await assert.rejects(db.delete(auditLog).where(eq(auditLog.entityId, id)), refused);
   await assert.rejects(db.execute(sql`truncate audit_log`), refused);
   ok("sign-in and out are logged, filters work, and the database refuses to edit or delete the log");
+
+  // a lost phone, then someone leaving. Sign-ins use later and later clock times, so each code is a new one
+  const other = await createStaff(`lost${MAIL}`, "ops", PASSWORD);
+  const signIn = (key: string, at: number) => signInStaff(`lost${MAIL}`, PASSWORD, codeAt(key, Math.floor(at / 30_000)), at);
+  const before = (await signIn(other.secret, now))!;
+  assert.ok(await staffFor(before));
+  const fresh = (await resetMfa(`  LOST${MAIL} `))!;
+  assert.notEqual(fresh, other.secret);
+  assert.equal(await staffFor(before), null, "signed out everywhere");
+  assert.equal(await signIn(other.secret, now + 90_000), null, "the old key is dead");
+  const after = (await signIn(fresh, now + 90_000))!;
+  assert.ok(await staffFor(after));
+  assert.equal(await disableStaff(`lost${MAIL}`), true);
+  assert.equal(await staffFor(after), null);
+  assert.equal(await signIn(fresh, now + 180_000), null);
+  assert.equal(await resetMfa(`lost${MAIL}`), null, "a new key doesn't bring a removed account back");
+  assert.equal(await disableStaff(`nobody${MAIL}`), false);
+  assert.equal(await resetMfa(`nobody${MAIL}`), null);
+  assert.deepEqual((await readAudit({ what: other.id })).map((row) => row.action).sort(), ["create", "disable", "reset_mfa", "sign_in", "sign_in"]);
+  ok("resetting the authenticator or removing someone ends their sessions at once, and is logged");
 }
 
 main()
