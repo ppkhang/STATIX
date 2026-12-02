@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DropSnapshot } from "./catalogue";
-import { searchProducts, shopProducts } from "./shop-api";
+import { quote, searchProducts, shopProducts } from "./shop-api";
 
 const drop = (state: DropSnapshot["state"]): DropSnapshot => ({
   number: 1, name: "Drop 001", state, serverNow: "2026-12-01T00:00:00Z",
@@ -36,4 +36,29 @@ test("search needs every word, and an empty search lists everything", () => {
   assert.deepEqual(searchProducts(all, "desk speaker").map((p) => p.id), ["static-one"]);
   assert.equal(searchProducts(all, "  ").length, 2);
   assert.equal(searchProducts(all, "speaker cable").length, 0);
+});
+
+test("nothing is available before the opening", () => {
+  assert.ok(shopProducts(drop("scheduled")).every((p) => p.variants.every((v) => v.available === 0)));
+  assert.equal(shopProducts(drop("early_access"))[0].variants[0].available, 3);
+});
+
+const priced = (...args: Parameters<typeof quote>) => quote(...args) as Exclude<ReturnType<typeof quote>, { error: unknown }>;
+
+test("a quote adds the shipping fee for the place, and says whether it is in stock", () => {
+  const all = shopProducts(drop("public"));
+  const q = priced(all, { items: [{ variant_id: "e1", quantity: 1 }], region: "HN" });
+  assert.deepEqual([q.subtotal, q.shipping_fee, q.total, q.in_stock], [5_190_000, 40_000, 5_230_000, true]);
+  assert.equal(priced(all, { items: [{ variant_id: "e2", quantity: 1 }], region: "HCM" }).in_stock, false);
+  assert.equal(priced(shopProducts(drop("scheduled")), { items: [{ variant_id: "e1", quantity: 1 }], region: "HCM" }).in_stock, false);
+});
+
+test("a quote refuses bad baskets", () => {
+  const all = shopProducts(drop("public"));
+  const code = (body: object) => (quote(all, body) as { error: { code: string } }).error.code;
+  assert.equal(code({ items: [], region: "HCM" }), "INVALID_REQUEST");
+  assert.equal(code({ items: [{ variant_id: "e1", quantity: 2 }], region: "HCM" }), "INVALID_REQUEST");
+  assert.equal(code({ items: [{ variant_id: "e1", quantity: 1 }, { variant_id: "e2", quantity: 1 }], region: "HCM" }), "INVALID_REQUEST");
+  assert.equal(code({ items: [{ variant_id: "e1", quantity: 1 }], region: "HCM", promo_code: "X" }), "INVALID_REQUEST");
+  assert.equal(code({ items: [{ variant_id: "nope", quantity: 1 }], region: "HCM" }), "NOT_FOUND");
 });
