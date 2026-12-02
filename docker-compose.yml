@@ -1,4 +1,5 @@
-# Local Postgres for development only. Matches DATABASE_URL in .env.example.
+# Local Postgres for development only. Matches DATABASE_URL in .env.example. If 5432 is taken, put DB_PORT=5433 in a
+# .env file next to this one and use the same port in DATABASE_URL.
 services:
   db:
     image: postgres:17
@@ -7,7 +8,7 @@ services:
       POSTGRES_PASSWORD: statix
       POSTGRES_DB: statix
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:
