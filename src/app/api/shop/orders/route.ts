@@ -5,7 +5,7 @@ import { orderByKey, placeOrder } from "@/lib/shop-orders";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const who = await buyer(request);
+  const who = await buyer(request, false, { name: "order", max: 30, seconds: 3600 });
   if (!who.account) return who.response;
   const body = await request.json().catch(() => null);
   const done = await placeOrder(who.account.id, body?.checkout_id, request.headers.get("idempotency-key"), appUrl());

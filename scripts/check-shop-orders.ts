@@ -255,8 +255,33 @@ async function main() {
   assert.ok(!late.ok && late.error.code === "CANNOT_CANCEL");
   ok("a shipped order can't be cancelled");
 
+  // ---- part 4: the last unit ----
+  const spare = variants.find((v) => ![va, vb, vw].some((x) => x.productId === v.productId)) ?? variants.find((v) => v.id !== va.id && v.id !== vb.id && v.id !== vw.id)!;
+  const [last] = await db.insert(edition).values({ dropId: drop.id, variantId: spare.id, size: 1, priceVnd: 700, perPersonCap: 1 }).returning();
+  await db.insert(editionUnit).values({ editionId: last.id, number: 1 });
+  const agents = await Promise.all(Array.from({ length: 10 }, (_, i) => make(`racer${i}`)));
+  for (let round = 1; round <= 3; round++) {
+    const results = await Promise.all(agents.map((who) => buy(who, last.id)));
+    const winners = results.filter((r) => r.ok);
+    assert.equal(winners.length, 1, `round ${round}: ${winners.length} checkouts held the last unit`);
+    assert.ok(results.filter((r) => !r.ok).every((r) => !r.ok && ["OUT_OF_STOCK"].includes(r.error.code)));
+    const winnerIndex = results.findIndex((r) => r.ok);
+    const order = await placed(agents[winnerIndex], (winners[0] as { view: { id: string } }).view.id, `race-${round}`);
+    assert.ok(order.ok);
+    const orders = await db.select().from(orderLine).innerJoin(editionUnit, eq(orderLine.editionUnitId, editionUnit.id))
+      .where(and(eq(editionUnit.editionId, last.id), isNull(orderLine.releasedAt)));
+    assert.equal(orders.length, 1, "exactly one order names the last unit");
+    // back to a fresh last unit for the next round
+    const mineNow = await db.select({ id: customerOrder.id }).from(customerOrder).where(eq(customerOrder.accountId, agents[winnerIndex]));
+    for (const { id: oid } of mineNow) await db.update(orderLine).set({ releasedAt: new Date() }).where(eq(orderLine.orderId, oid));
+    await db.update(customerOrder).set({ status: "cancelled" }).where(inArray(customerOrder.id, mineNow.map((m) => m.id)));
+    await db.update(hold).set({ status: "released" }).where(eq(hold.editionId, last.id));
+    await db.update(editionUnit).set({ status: "available", holdId: null, heldUntil: null }).where(eq(editionUnit.editionId, last.id));
+  }
+  ok("10 agents, one unit left, 3 rounds: exactly one checkout holds it and exactly one order names it");
+
   await cleanUp();
-  console.log("check:shop-orders (parts 1 to 3) passed");
+  console.log("check:shop-orders (parts 1 to 4) passed");
 }
 
 main().then(() => process.exit(0), async (error) => {

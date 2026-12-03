@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** `only_if_unpaid`: UCP did not ask the user, so a paid order is refused (ORDER_PAID) instead of being cancelled. */
 export async function POST(request: Request, { params }: RouteContext<"/api/shop/orders/[orderNo]/cancel">) {
-  const who = await buyer(request);
+  const who = await buyer(request, false, { name: "cancel", max: 30, seconds: 3600 });
   if (!who.account) return who.response;
   const unpaidOnly = new URL(request.url).searchParams.get("only_if_unpaid") === "true";
   const orderNo = (await params).orderNo;
