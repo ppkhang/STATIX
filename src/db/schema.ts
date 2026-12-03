@@ -48,6 +48,27 @@ export const authToken = pgTable("auth_token", {
   usedAt: ts("used_at"),
 });
 
+// UCP account linking (OAuth). Codes and tokens are random values; only their SHA-256 hashes are stored.
+export const oauthCode = pgTable("oauth_code", {
+  codeHash: text("code_hash").primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => account.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+});
+
+export const oauthToken = pgTable("oauth_token", {
+  id: id(),
+  accountId: uuid("account_id").notNull().references(() => account.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  accessHash: text("access_hash").notNull().unique(),
+  refreshHash: text("refresh_hash").unique(), // none for the sign-in-only client
+  accessExpiresAt: ts("access_expires_at").notNull(),
+  refreshExpiresAt: ts("refresh_expires_at"),
+  createdAt: createdAt(),
+  revokedAt: ts("revoked_at"),
+});
+
 export const phoneOtp = pgTable("phone_otp", {
   id: id(),
   accountId: uuid("account_id").notNull().references(() => account.id, { onDelete: "cascade" }),
