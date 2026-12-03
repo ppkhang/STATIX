@@ -2,6 +2,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
+import { sendUcpEvent } from "./ucp-events";
 import { getTranslations } from "next-intl/server";
 import { currentAccount } from "@/auth";
 import { formatVnd, unitNumber } from "./format";
@@ -49,6 +50,9 @@ export async function mockOutcome(form: FormData) {
   if (attempt.status !== "pending") redirect(orderPage);
 
   const confirmed = await confirmPayment(txn, attempt.amountVnd, outcome);
+  // tell UCP after the response, and only for the call that changed it (a UCP order only: sendUcpEvent checks)
+  if (confirmed.result === "paid" && confirmed.first) after(() => sendUcpEvent(attempt.orderNo, "order.paid"));
+  if (confirmed.result === "failed" || confirmed.result === "cancelled") after(() => sendUcpEvent(attempt.orderNo, "order.payment_failed"));
   if (confirmed.result === "failed" || confirmed.result === "cancelled") redirect(`/checkout?pay=${confirmed.result}`);
   if (confirmed.result === "paid" && confirmed.first && canEmail()) await emailLater(me.id, me.email, attempt.orderNo);
   redirect(confirmed.result === "paid" ? `${orderPage}?placed=1` : orderPage);

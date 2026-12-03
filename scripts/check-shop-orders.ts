@@ -3,11 +3,13 @@
 // Run: npm run check:shop-orders
 // Makes its own drop (number 900_997, never the current one) and test accounts, and removes them after.
 import assert from "node:assert/strict";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { db } from "../src/db";
-import { account, address, dropRun, edition, editionUnit, hold, shopCheckout, tier, variant } from "../src/db/schema";
+import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, refund, shopCheckout, tier, variant } from "../src/db/schema";
 import { getDrop } from "../src/lib/catalogue";
 import { activeHolds, holdUnit, releaseHold } from "../src/lib/holds";
+import { confirmPayment, startPayment } from "../src/lib/payments";
+import { orderByKey, orderByNo, placeOrder } from "../src/lib/shop-orders";
 import { createCheckout, releaseCheckout, renewCheckout } from "../src/lib/shop-checkout";
 
 const TEST_DROP = 900_997;
@@ -17,6 +19,16 @@ const hour = 3_600_000;
 async function cleanUp() {
   const [drop] = await db.select().from(dropRun).where(eq(dropRun.number, TEST_DROP));
   const people = (await db.select({ id: account.id }).from(account).where(like(account.email, `%${MAIL}`))).map((a) => a.id);
+  if (people.length) {
+    const orders = (await db.select({ id: customerOrder.id }).from(customerOrder).where(inArray(customerOrder.accountId, people))).map((o) => o.id);
+    if (orders.length) {
+      const pays = (await db.select({ id: payment.id }).from(payment).where(inArray(payment.orderId, orders))).map((p) => p.id);
+      if (pays.length) await db.delete(refund).where(inArray(refund.paymentId, pays));
+      await db.delete(payment).where(inArray(payment.orderId, orders));
+      await db.delete(orderLine).where(inArray(orderLine.orderId, orders));
+      await db.delete(customerOrder).where(inArray(customerOrder.id, orders));
+    }
+  }
   if (drop) {
     const editions = (await db.select({ id: edition.id }).from(edition).where(eq(edition.dropId, drop.id))).map((e) => e.id);
     if (editions.length) {
@@ -44,9 +56,11 @@ async function main() {
   }).returning();
   const variants = await db.select().from(variant);
   const [va, vb] = [variants[0], variants.find((v) => v.productId !== variants[0].productId)!];
+  const vw = variants.find((v) => v.productId !== va.productId && v.productId !== vb.productId)!;
   const [ea] = await db.insert(edition).values({ dropId: drop.id, variantId: va.id, size: 3, priceVnd: 1000, perPersonCap: 1 }).returning();
   const [eb] = await db.insert(edition).values({ dropId: drop.id, variantId: vb.id, size: 2, priceVnd: 2000, perPersonCap: 1 }).returning();
-  for (const e of [ea, eb]) await db.insert(editionUnit).values(Array.from({ length: e.size }, (_, i) => ({ editionId: e.id, number: i + 1 })));
+  const [ec] = await db.insert(edition).values({ dropId: drop.id, variantId: vw.id, size: 2, priceVnd: 500, perPersonCap: 1 }).returning();
+  for (const e of [ea, eb, ec]) await db.insert(editionUnit).values(Array.from({ length: e.size }, (_, i) => ({ editionId: e.id, number: i + 1 })));
   const [member] = await db.select().from(tier).where(eq(tier.code, "member"));
   const make = async (name: string, withAddress = true) => {
     const [a] = await db.insert(account).values({ email: name + MAIL, emailVerified: true, phone: `+8400001${Math.floor(Math.random() * 1e5)}`, phoneVerified: true, tierId: member.id }).returning();
@@ -124,8 +138,72 @@ async function main() {
   refused(await createCheckout(ada, "ucp", { items: [{ variant_id: "nope", quantity: 1 }], region: "HCM" }, await snapshot()), "NOT_FOUND");
   ok("no default address, an unopened drop, two of one product and an unknown variant are each refused with their own code");
 
+  // ---- part 2: placing and reading orders ----
+  const APP = "http://localhost:3000";
+  const placed = async (who: string, id: string, key: string) => placeOrder(who, id, key, APP);
+  const c1 = await buy(ada, ea.id), c2 = await buy(ada, eb.id);
+  assert.ok(c1.ok && c2.ok);
+  const o1 = await placed(ada, c1.view.id, "key-1");
+  assert.ok(o1.ok);
+  assert.equal(o1.view.status, "pending_payment");
+  assert.equal(o1.view.payment_status, "pending");
+  assert.match(o1.view.payment_url!, /\/pay\/mock\//);
+  assert.ok(o1.view.payment_deadline && Date.parse(o1.view.payment_deadline) > Date.now() + 10 * 60_000, "the extension is the payment window");
+  assert.equal(o1.view.total, 1000 + o1.view.shipping_fee);
+  const again = await placed(ada, c1.view.id, "key-1");
+  assert.ok(again.ok && again.view.id === o1.view.id);
+  assert.equal((await db.select().from(customerOrder).where(eq(customerOrder.accountId, ada))).length, 1);
+  ok("placing twice with one key gives the same order, and one order exists");
+
+  const other = await placed(ada, c2.view.id, "key-1");
+  refused(other as never, "IDEMPOTENCY_CONFLICT");
+  const o2 = await placed(ada, c2.view.id, "key-2");
+  assert.ok(o2.ok && o2.view.id !== o1.view.id);
+  const states = (await db.select({ s: customerOrder.status }).from(customerOrder).where(eq(customerOrder.accountId, ada))).map((r) => r.s);
+  assert.deepEqual(states, ["pending", "pending"]);
+  ok("a key for another checkout is refused, and two open checkouts don't cancel each other");
+
+  const webHold = await holdUnit(ada, ec.id);
+  assert.ok(webHold.ok);
+  const web = await startPayment(ada, "vnpay", "web-key");
+  assert.ok(web.ok);
+  const mine = await db.select({ s: customerOrder.status, c: customerOrder.checkoutId }).from(customerOrder).where(eq(customerOrder.accountId, ada));
+  assert.equal(mine.length, 3);
+  assert.equal(mine.filter((r) => r.s === "pending").length, 3, "the website's payment left the UCP orders alone");
+  const webOrderLines = await db.select().from(orderLine).innerJoin(customerOrder, eq(orderLine.orderId, customerOrder.id)).where(and(eq(customerOrder.accountId, ada), eq(customerOrder.paymentMethod, "vnpay"), isNull(customerOrder.checkoutId)));
+  assert.equal(webOrderLines.length, 1);
+  const [webOrder] = await db.select({ no: customerOrder.orderNo }).from(customerOrder).where(and(eq(customerOrder.accountId, ada), isNull(customerOrder.checkoutId)));
+  refused((await orderByNo(ada, webOrder.no, APP)) as never, "NOT_FOUND");
+  ok("the website's Pay took only its own hold, and its order is invisible to the UCP API");
+
+  const paidTxn = o1.view.payment_url!.split("/").pop()!;
+  const outcome = await confirmPayment(paidTxn, o1.view.total, "success");
+  assert.equal(outcome.result, "paid");
+  const afterPay = await orderByNo(ada, o1.view.id, APP);
+  assert.ok(afterPay.ok && afterPay.view.status === "placed" && afterPay.view.payment_status === "succeeded" && afterPay.view.payment_url === null);
+  const byKey = await orderByKey(ada, "key-1", APP);
+  assert.ok(byKey.ok && byKey.view.id === o1.view.id);
+  refused((await orderByKey(bob, "key-1", APP)) as never, "NOT_FOUND");
+  refused((await orderByNo(bob, o1.view.id, APP)) as never, "NOT_FOUND");
+  refused((await orderByKey(ada, "no-such-key", APP)) as never, "NOT_FOUND");
+  ok("paying turns it into placed; lookup by key works; another account sees nothing");
+
+  const lapsedAt = new Date(Date.now() - 1000);
+  await db.update(hold).set({ expiresAt: lapsedAt }).where(and(eq(hold.accountId, ada), eq(hold.status, "active")));
+  await db.update(editionUnit).set({ heldUntil: lapsedAt }).where(and(eq(editionUnit.editionId, eb.id), eq(editionUnit.status, "held")));
+  const expired = await orderByNo(ada, o2.view.id, APP);
+  assert.ok(expired.ok && expired.view.status === "cancelled", "an unpaid order that ran out reads as cancelled");
+  assert.equal((await orderByNo(ada, o1.view.id, APP) as { view: { status: string } }).view.status, "placed", "a paid order is not touched by expiry");
+  ok("an unpaid order whose hold ran out reads as cancelled, and a paid one doesn't change");
+
+  const [none] = await db.select({ n: customerOrder.id }).from(customerOrder).where(eq(customerOrder.orderNo, "ST-NOPE"));
+  assert.equal(none, undefined);
+  const dead = await placed(ada, c2.view.id, "key-3");
+  refused(dead as never, "CHECKOUT_EXPIRED");
+  ok("placing an order on a checkout whose units were lost is CHECKOUT_EXPIRED");
+
   await cleanUp();
-  console.log("check:shop-orders (part 1) passed");
+  console.log("check:shop-orders (parts 1 and 2) passed");
 }
 
 main().then(() => process.exit(0), async (error) => {

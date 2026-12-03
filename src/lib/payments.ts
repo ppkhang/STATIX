@@ -54,7 +54,10 @@ export async function expireStaleOrders(accountId: string) {
  * One payment attempt for everything this account is holding. `key` is made when the Pay button is drawn, so a double
  * click gets the same attempt back (NFR-016). Trying again after a failure reuses the order.
  */
-export async function startPayment(accountId: string, method: OnlineMethod, key: string): Promise<StartResult> {
+export async function startPayment(accountId: string, method: OnlineMethod, key: string, checkoutId: string | null = null): Promise<StartResult> {
+  // the website pays only for its own holds and the UCP checkout only for its own, so neither can pay for or cancel the other's
+  const holdsOf = checkoutId ? eq(hold.checkoutId, checkoutId) : isNull(hold.checkoutId);
+  const ordersOf = checkoutId ? eq(customerOrder.checkoutId, checkoutId) : isNull(customerOrder.checkoutId);
   return db.transaction(async (tx) => {
     await paying(tx, accountId);
     const [seen] = await tx.select({ txn: payment.providerTxnId, owner: customerOrder.accountId }).from(payment)
@@ -67,7 +70,7 @@ export async function startPayment(accountId: string, method: OnlineMethod, key:
     }).from(hold)
       .innerJoin(editionUnit, eq(editionUnit.holdId, hold.id)).innerJoin(edition, eq(hold.editionId, edition.id))
       .innerJoin(dropRun, eq(edition.dropId, dropRun.id))
-      .where(and(eq(hold.accountId, accountId), isNull(hold.checkoutId), eq(hold.status, "active"), gt(hold.expiresAt, sql`now()`)))
+      .where(and(eq(hold.accountId, accountId), holdsOf, eq(hold.status, "active"), gt(hold.expiresAt, sql`now()`)))
       .orderBy(asc(editionUnit.id));
     if (!held.length) return { ok: false as const, error: "noHold" as const };
     if (held.some((row) => row.shut)) return { ok: false as const, error: "closed" as const };
@@ -85,7 +88,7 @@ export async function startPayment(accountId: string, method: OnlineMethod, key:
 
     const open = await tx.select({ id: customerOrder.id, unitId: orderLine.editionUnitId }).from(customerOrder)
       .innerJoin(orderLine, and(eq(orderLine.orderId, customerOrder.id), isNull(orderLine.releasedAt)))
-      .where(and(eq(customerOrder.accountId, accountId), isNull(customerOrder.checkoutId), eq(customerOrder.status, "pending")));
+      .where(and(eq(customerOrder.accountId, accountId), ordersOf, eq(customerOrder.status, "pending")));
     const wanted = held.map((row) => row.unitId).join();
     const same = open.find((row) => open.filter((other) => other.id === row.id).map((other) => other.unitId).sort().join() === wanted)?.id;
     await cancelOrders(tx, [...new Set(open.map((row) => row.id))].filter((id) => id !== same));
@@ -99,7 +102,7 @@ export async function startPayment(accountId: string, method: OnlineMethod, key:
       await tx.update(customerOrder).set(totals).where(eq(customerOrder.id, orderId));
     } else {
       const [made] = await tx.insert(customerOrder)
-        .values({ ...totals, accountId, orderNo: `ST-${base32(randomBytes(5))}`, status: "pending" }).returning({ id: customerOrder.id });
+        .values({ ...totals, accountId, checkoutId, orderNo: `ST-${base32(randomBytes(5))}`, status: "pending" }).returning({ id: customerOrder.id });
       orderId = made.id;
       await tx.insert(orderLine).values(held.map((row) => ({ orderId: made.id, editionUnitId: row.unitId, priceVnd: row.priceVnd })));
     }
