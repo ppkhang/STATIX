@@ -129,6 +129,13 @@
       "body": "The privacy policy is still being written."
     }
   },
+  "oauth": {
+    "title": "Link STATIX to UCP",
+    "body": "Allow UCP to place orders you approve and see your orders on {email}?",
+    "continue": "Continue",
+    "switch": "Use another account",
+    "bad": "This link request is not valid. Go back to UCP and start again."
+  },
   "auth": {
     "loginTitle": "Log in",
     "loginSubmit": "Log in",

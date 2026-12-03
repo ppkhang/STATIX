@@ -5,7 +5,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { expireStaleOrders } from "./payments";
-import { account, address, authToken, customerOrder, dropRun, edition, editionUnit, hold, orderLine, phoneOtp, waitlistEntry } from "../db/schema";
+import { account, address, authToken, customerOrder, dropRun, edition, editionUnit, hold, oauthToken, orderLine, phoneOtp, waitlistEntry } from "../db/schema";
 
 export type DeleteBlock = "openOrder" | "openDrop";
 
@@ -56,6 +56,7 @@ export async function deleteAccount(accountId: string): Promise<DeleteBlock | "d
     }
     await tx.delete(address).where(eq(address.accountId, accountId));
     await tx.delete(authToken).where(eq(authToken.accountId, accountId));
+    await tx.delete(oauthToken).where(eq(oauthToken.accountId, accountId));
     await tx.delete(phoneOtp).where(eq(phoneOtp.accountId, accountId));
     await tx.update(account).set({
       email: `${accountId}@deleted.invalid`, emailVerified: false, phone: null, phoneVerified: false,
