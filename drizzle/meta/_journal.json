@@ -64,6 +64,13 @@
       "when": 1796279430598,
       "tag": "0008_mysterious_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796280717891,
+      "tag": "0009_friendly_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }

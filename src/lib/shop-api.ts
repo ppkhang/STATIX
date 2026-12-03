@@ -79,3 +79,40 @@ export function quote(products: ReturnType<typeof shopProducts>, body: QuoteBody
     shipping_method_id: METHOD.id, promo_code: null, in_stock: lines.every((l) => l.available >= l.quantity),
   };
 }
+
+// -- checkouts: holds taken for a UCP buyer (slice B) --
+
+export type ShopError = { code: string; status: number; message: string };
+
+/** What a refused hold means to UCP. The messages are shown to the buyer, so they say what to do. */
+const HOLD_ERRORS: Record<string, ShopError> = {
+  soldOut: { code: "OUT_OF_STOCK", status: 409, message: "no unit is left" },
+  cap: { code: "CAP_REACHED", status: 409, message: "one unit of each product per buyer, and this buyer already has one held or bought" },
+  notOpen: { code: "NOT_OPEN", status: 409, message: "the drop has not opened yet" },
+  closed: { code: "NOT_OPEN", status: 409, message: "the drop is closed" },
+  needEmail: { code: "NOT_ELIGIBLE", status: 403, message: "verify your email on the STATIX website first" },
+  needPhone: { code: "NOT_ELIGIBLE", status: 403, message: "verify your phone number on the STATIX website first" },
+  needInvite: { code: "NOT_ELIGIBLE", status: 403, message: "this drop is open to invited members only; accept your invite on the STATIX website" },
+  unknown: { code: "NOT_FOUND", status: 404, message: "this product is not on sale" },
+};
+export const holdError = (error: string): ShopError => HOLD_ERRORS[error] ?? HOLD_ERRORS.unknown;
+export const NO_ADDRESS: ShopError = { code: "NOT_ELIGIBLE", status: 403, message: "add a default shipping address on the STATIX website first" };
+
+export type HeldLine = { editionId: string; colour: string; priceVnd: number; number: number; expiresAt: Date; live: boolean };
+
+/** The mock shop's checkout view. A checkout is open while any of its holds runs; once they all have ended it reads "expired". */
+export function checkoutView(co: { id: string; status: string; region: string }, held: HeldLine[]) {
+  const lines = held.map((h) => ({
+    variant_id: h.editionId, name: h.colour, unit_price: h.priceVnd, quantity: 1, amount: h.priceVnd, available: 1, unit_number: h.number,
+  }));
+  const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
+  const shipping_fee = feeFor(co.region);
+  const live = held.filter((h) => h.live);
+  const status = co.status === "open" && live.length === 0 ? "expired" : co.status;
+  const earliest = (live.length ? live : held).map((h) => h.expiresAt.getTime()).sort((a, b) => a - b)[0];
+  return {
+    id: co.id, status, lines, subtotal, shipping_fee, discount: 0, total: subtotal + shipping_fee, region: co.region,
+    shipping_method_id: METHOD.id, promo_code: null, address_id: null,
+    hold: { held: status === "open", expires_at: earliest ? new Date(earliest).toISOString() : null },
+  };
+}
