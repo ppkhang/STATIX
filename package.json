@@ -17,6 +17,7 @@
     "staff:reset-mfa": "node --env-file-if-exists=.env.local --import tsx scripts/staff-access.ts reset-mfa",
     "check:drops": "node --env-file-if-exists=.env.local --import tsx scripts/check-drops.ts",
     "check:oauth": "node --env-file-if-exists=.env.local --import tsx scripts/check-oauth.ts",
+    "check:shop-orders": "node --env-file-if-exists=.env.local --import tsx scripts/check-shop-orders.ts",
     "check:payments": "node --env-file-if-exists=.env.local --import tsx scripts/check-payments.ts",
     "check:holds": "node --env-file-if-exists=.env.local --import tsx scripts/check-holds.ts",
     "check:load": "node --env-file-if-exists=.env.local --import tsx scripts/load-test.ts",

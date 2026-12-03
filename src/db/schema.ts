@@ -132,6 +132,16 @@ export const edition = pgTable("edition", {
   lockedAt: ts("locked_at"), // set when the drop goes public; size and price freeze (FR-097)
 }, (t) => [unique().on(t.dropId, t.variantId), check("edition_size_positive", sql`${t.size} > 0`)]);
 
+// A UCP checkout: a group of holds that is placed or released together. Website holds belong to none.
+export const shopCheckout = pgTable("shop_checkout", {
+  id: id(),
+  accountId: uuid("account_id").notNull().references(() => account.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  region: text("region").notNull(),
+  status: text("status").notNull().default("open"), // open | converted | released
+  createdAt: createdAt(),
+});
+
 export const hold = pgTable("hold", {
   id: id(),
   accountId: uuid("account_id").notNull().references(() => account.id),
@@ -139,6 +149,7 @@ export const hold = pgTable("hold", {
   status: holdStatus("status").notNull().default("active"),
   expiresAt: ts("expires_at").notNull(),
   extensions: integer("extensions").notNull().default(0),
+  checkoutId: uuid("checkout_id").references(() => shopCheckout.id), // null = a website hold
   createdAt: createdAt(),
 }, (t) => [
   // one active hold per person per edition, supports the cap (06 §2)
@@ -201,6 +212,8 @@ export const customerOrder = pgTable("customer_order", {
   preOrder: boolean("pre_order").notNull().default(false),
   shipTo: jsonb("ship_to").notNull(), // address snapshot at order time
   invoice: jsonb("invoice"), // company e-invoice details (FR-055)
+  checkoutId: uuid("checkout_id").references(() => shopCheckout.id), // set when the order came through UCP
+  cancelKey: text("cancel_key").unique(), // a retried UCP cancel gets the same answer
   createdAt: createdAt(),
 });
 

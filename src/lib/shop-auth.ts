@@ -13,5 +13,5 @@ export async function buyer(request: Request, signInOk = false) {
   if (!found) return { response: shopError("UNAUTHORIZED", 401, "missing or expired access token") };
   const signInOnly = found.client === (process.env.UCP_CONFIRM_CLIENT_ID || "ucp-confirm");
   if (signInOnly && !signInOk) return { response: shopError("FORBIDDEN", 403, "this token can only say who you are") };
-  return { account: found.account };
+  return { account: found.account, client: found.client };
 }

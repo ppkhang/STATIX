@@ -62,3 +62,26 @@ test("a quote refuses bad baskets", () => {
   assert.equal(code({ items: [{ variant_id: "e1", quantity: 1 }], region: "HCM", promo_code: "X" }), "INVALID_REQUEST");
   assert.equal(code({ items: [{ variant_id: "nope", quantity: 1 }], region: "HCM" }), "NOT_FOUND");
 });
+
+test("each refused hold has its own code for UCP", async () => {
+  const { holdError } = await import("./shop-api");
+  const codes = Object.fromEntries(["soldOut", "cap", "notOpen", "closed", "needEmail", "needPhone", "needInvite", "unknown"].map((e) => [e, holdError(e).code]));
+  assert.deepEqual(codes, {
+    soldOut: "OUT_OF_STOCK", cap: "CAP_REACHED", notOpen: "NOT_OPEN", closed: "NOT_OPEN",
+    needEmail: "NOT_ELIGIBLE", needPhone: "NOT_ELIGIBLE", needInvite: "NOT_ELIGIBLE", unknown: "NOT_FOUND",
+  });
+  assert.equal(holdError("something new").code, "NOT_FOUND");
+});
+
+test("a checkout reads open while a hold runs, expired once none does", async () => {
+  const { checkoutView } = await import("./shop-api");
+  const soon = new Date(Date.now() + 60_000), later = new Date(Date.now() + 120_000);
+  const line = (live: boolean, expiresAt: Date) => ({ editionId: "e1", colour: "Clear", priceVnd: 5_000_000, number: 7, expiresAt, live });
+  const co = { id: "c1", status: "open", region: "HCM" };
+  const open = checkoutView(co, [line(true, later), line(true, soon)]);
+  assert.equal(open.status, "open");
+  assert.equal(open.hold.expires_at, soon.toISOString());
+  assert.equal(open.total, open.subtotal + open.shipping_fee);
+  assert.equal(checkoutView(co, [line(false, soon)]).status, "expired");
+  assert.equal(checkoutView({ ...co, status: "released" }, [line(false, soon)]).status, "released");
+});
