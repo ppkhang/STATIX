@@ -9,7 +9,7 @@ import { account, address, customerOrder, dropRun, edition, editionUnit, hold, o
 import { getDrop } from "../src/lib/catalogue";
 import { activeHolds, holdUnit, releaseHold } from "../src/lib/holds";
 import { confirmPayment, startPayment } from "../src/lib/payments";
-import { orderByKey, orderByNo, placeOrder } from "../src/lib/shop-orders";
+import { cancelByNo, orderByKey, orderByNo, placeOrder } from "../src/lib/shop-orders";
 import { createCheckout, releaseCheckout, renewCheckout } from "../src/lib/shop-checkout";
 
 const TEST_DROP = 900_997;
@@ -202,8 +202,61 @@ async function main() {
   refused(dead as never, "CHECKOUT_EXPIRED");
   ok("placing an order on a checkout whose units were lost is CHECKOUT_EXPIRED");
 
+  // ---- part 3: cancelling ----
+  const stock = async (e: { id: string }, status: string) => (await db.select().from(editionUnit).where(and(eq(editionUnit.editionId, e.id), eq(editionUnit.status, status as "sold")))).length;
+  const cancel = (who: string, no: string, key: string, unpaidOnly: boolean) => cancelByNo(who, no, key, unpaidOnly, APP);
+  const soldBefore = await stock(ea, "sold"), retiredBefore = await stock(ea, "retired");
+
+  const k1 = await buy(bob, ea.id);
+  assert.ok(k1.ok);
+  const unpaid = await placed(bob, k1.view.id, "bob-key-1");
+  assert.ok(unpaid.ok);
+  const freeBefore = await free(ea);
+  const gone1 = await cancel(bob, unpaid.view.id, "cancel-1", true);
+  assert.ok(gone1.ok && gone1.body.order.status === "cancelled" && gone1.body.refund_ref === null);
+  assert.equal(await free(ea), freeBefore + 1);
+  assert.equal((await db.select().from(hold).where(and(eq(hold.accountId, bob), eq(hold.status, "active")))).length, 0);
+  const [oldTry] = await db.select({ s: payment.status }).from(payment).where(eq(payment.providerTxnId, unpaid.view.payment_url!.split("/").pop()!));
+  assert.equal(oldTry.s, "cancelled");
+  const same = await cancel(bob, unpaid.view.id, "cancel-1", true);
+  assert.ok(same.ok && same.body.order.status === "cancelled");
+  assert.equal(await free(ea), freeBefore + 1);
+  assert.ok(!(await cancel(bob, o1.view.id, "cancel-1", true)).ok);
+  ok("cancel before paying: the number is back on sale at once, the old pay page is dead, a repeated key answers the same");
+
+  const k2 = await buy(bob, ea.id);
+  assert.ok(k2.ok);
+  const toPay = await placed(bob, k2.view.id, "bob-key-2");
+  assert.ok(toPay.ok);
+  assert.equal((await confirmPayment(toPay.view.payment_url!.split("/").pop()!, toPay.view.total, "success")).result, "paid");
+  const refusedPaid = await cancel(bob, toPay.view.id, "cancel-2", true);
+  assert.ok(!refusedPaid.ok && refusedPaid.error.code === "ORDER_PAID");
+  assert.equal((await orderByNo(bob, toPay.view.id, APP) as { view: { status: string } }).view.status, "placed");
+  const strangers = await cancel(ada, toPay.view.id, "cancel-x", false);
+  assert.ok(!strangers.ok && strangers.error.code === "NOT_FOUND");
+  const siteOrder = await cancel(ada, webOrder.no, "cancel-y", false);
+  assert.ok(!siteOrder.ok && siteOrder.error.code === "NOT_FOUND");
+  ok("a paid order is refused with ORDER_PAID when only_if_unpaid, and nobody else can cancel it, nor a website order");
+
+  const paidCancel = await cancel(bob, toPay.view.id, "cancel-3", false);
+  assert.ok(paidCancel.ok && paidCancel.body.order.status === "cancelled" && paidCancel.body.refund_ref);
+  assert.equal(await stock(ea, "retired"), retiredBefore + 1);
+  assert.equal(await stock(ea, "sold"), soldBefore, "cancelling did not leave a sold number behind");
+  const [due] = await db.select().from(refund).innerJoin(payment, eq(refund.paymentId, payment.id)).where(eq(payment.orderId, (await db.select({ id: customerOrder.id }).from(customerOrder).where(eq(customerOrder.orderNo, toPay.view.id)))[0].id));
+  assert.equal(due.refund.amountVnd, toPay.view.total);
+  const again3 = await cancel(bob, toPay.view.id, "cancel-3", false);
+  assert.ok(again3.ok && again3.body.refund_ref === paidCancel.body.refund_ref);
+  assert.equal((await db.select().from(refund).innerJoin(payment, eq(refund.paymentId, payment.id)).where(eq(payment.orderId, due.payment.orderId))).length, 1);
+  ok("cancel after paying: the number is retired, one refund is owed for the full amount, a repeat adds nothing");
+
+  const [shipped] = await db.select({ id: customerOrder.id }).from(customerOrder).where(eq(customerOrder.orderNo, o1.view.id));
+  await db.update(customerOrder).set({ status: "shipped" }).where(eq(customerOrder.id, shipped.id));
+  const late = await cancel(ada, o1.view.id, "cancel-4", false);
+  assert.ok(!late.ok && late.error.code === "CANNOT_CANCEL");
+  ok("a shipped order can't be cancelled");
+
   await cleanUp();
-  console.log("check:shop-orders (parts 1 and 2) passed");
+  console.log("check:shop-orders (parts 1 to 3) passed");
 }
 
 main().then(() => process.exit(0), async (error) => {

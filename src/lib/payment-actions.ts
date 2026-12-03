@@ -63,6 +63,7 @@ export async function cancelMyOrder(form: FormData) {
   if (!me) redirect("/login?next=/account/orders");
   const orderNo = field(form, "order").slice(0, 40);
   const cancelled = await cancelOrder(me.id, orderNo); // acts only on this account's own, unshipped order
+  if (cancelled) after(() => sendUcpEvent(orderNo, "order.cancelled")); // a UCP order only: sendUcpEvent checks
   redirect(`/account/orders/${encodeURIComponent(orderNo)}${cancelled ? "?cancelled=1" : ""}`);
 }
 

@@ -2,7 +2,7 @@
 // with the transaction id from startPayment(), and give what the provider reports back to confirmPayment().
 // Relative imports, so scripts/check-payments.ts can run this outside Next.
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, physicalUnit, refund } from "../db/schema";
 import { shippingEstimateVnd } from "./checkout-rules";
@@ -245,20 +245,64 @@ export async function cancelOrder(accountId: string, orderNo: string): Promise<b
     const [order] = await tx.select().from(customerOrder)
       .where(and(eq(customerOrder.accountId, accountId), eq(customerOrder.orderNo, orderNo))).for("update");
     if (!order || !(CANCELLABLE as readonly string[]).includes(order.status)) return false;
-    const [money] = await tx.select().from(payment)
-      .where(and(eq(payment.orderId, order.id), eq(payment.status, "succeeded"), notRefunded));
-    if (money && money.provider !== "cod") {
-      await tx.insert(refund).values({ paymentId: money.id, amountVnd: money.amountVnd, method: "original", reason: CANCELLED_BY_BUYER });
-    }
-    const units = await tx.select({ id: orderLine.editionUnitId }).from(orderLine)
-      .where(and(eq(orderLine.orderId, order.id), isNull(orderLine.releasedAt)));
-    if (units.length) {
-      await tx.update(editionUnit).set({ status: "retired", holdId: null, heldUntil: null }).where(inArray(editionUnit.id, units.map((row) => row.id)));
-      // a device picked while packing goes back on the shelf, free for another order (the audit log keeps what was scanned)
-      await tx.delete(physicalUnit).where(inArray(physicalUnit.editionUnitId, units.map((row) => row.id)));
-    }
-    await tx.update(customerOrder).set({ status: "cancelled" }).where(eq(customerOrder.id, order.id));
+    await retireAndRefund(tx, order.id);
     return true;
+  });
+}
+
+/** The money back by the way it came (nothing for cash on delivery), the numbers retired, the order cancelled. */
+async function retireAndRefund(tx: Tx, orderId: string) {
+  const [money] = await tx.select().from(payment)
+    .where(and(eq(payment.orderId, orderId), eq(payment.status, "succeeded"), notRefunded));
+  if (money && money.provider !== "cod") {
+    await tx.insert(refund).values({ paymentId: money.id, amountVnd: money.amountVnd, method: "original", reason: CANCELLED_BY_BUYER });
+  }
+  const units = await tx.select({ id: orderLine.editionUnitId }).from(orderLine)
+    .where(and(eq(orderLine.orderId, orderId), isNull(orderLine.releasedAt)));
+  if (units.length) {
+    await tx.update(editionUnit).set({ status: "retired", holdId: null, heldUntil: null }).where(inArray(editionUnit.id, units.map((row) => row.id)));
+    // a device picked while packing goes back on the shelf, free for another order (the audit log keeps what was scanned)
+    await tx.delete(physicalUnit).where(inArray(physicalUnit.editionUnitId, units.map((row) => row.id)));
+  }
+  await tx.update(customerOrder).set({ status: "cancelled" }).where(eq(customerOrder.id, orderId));
+}
+
+export type UcpCancel =
+  | { ok: true; orderNo: string }
+  | { ok: false; error: "gone" | "paid" | "cannot" | "keyUsed" };
+
+/**
+ * Cancel for UCP, answered the same way for a repeated `key`. Unpaid: the units go back on sale at once and the checkout's
+ * holds end. Paid: as for the buyer on the website (retire and refund), unless `onlyIfUnpaid`, which refuses a paid order.
+ * The check and the cancel are one transaction under the account's lock, so a payment can't slip in between.
+ */
+export async function cancelForUcp(accountId: string, orderNo: string, key: string, onlyIfUnpaid: boolean): Promise<UcpCancel> {
+  return db.transaction(async (tx) => {
+    await paying(tx, accountId);
+    const [seen] = await tx.select({ no: customerOrder.orderNo, owner: customerOrder.accountId }).from(customerOrder).where(eq(customerOrder.cancelKey, key));
+    if (seen) return seen.owner === accountId && seen.no === orderNo ? { ok: true as const, orderNo } : { ok: false as const, error: "keyUsed" as const };
+    const [order] = await tx.select().from(customerOrder)
+      .where(and(eq(customerOrder.accountId, accountId), eq(customerOrder.orderNo, orderNo), isNotNull(customerOrder.checkoutId))).for("update");
+    if (!order) return { ok: false as const, error: "gone" as const };
+
+    if (order.status === "pending") {
+      await cancelOrders(tx, [order.id]);
+      // an old pay page must not be able to pay for it now
+      await tx.update(payment).set({ status: "cancelled" }).where(and(eq(payment.orderId, order.id), inArray(payment.status, ["created", "pending"])));
+      const ended = await tx.update(hold).set({ status: "released" })
+        .where(and(eq(hold.checkoutId, order.checkoutId!), eq(hold.status, "active"))).returning({ id: hold.id });
+      if (ended.length) {
+        await tx.update(editionUnit).set({ status: "available", holdId: null, heldUntil: null })
+          .where(and(inArray(editionUnit.holdId, ended.map((row) => row.id)), eq(editionUnit.status, "held")));
+      }
+    } else if ((CANCELLABLE as readonly string[]).includes(order.status)) {
+      if (onlyIfUnpaid) return { ok: false as const, error: "paid" as const };
+      await retireAndRefund(tx, order.id);
+    } else if (order.status !== "cancelled" && order.status !== "refunded") {
+      return { ok: false as const, error: "cannot" as const };
+    }
+    await tx.update(customerOrder).set({ cancelKey: key }).where(eq(customerOrder.id, order.id));
+    return { ok: true as const, orderNo };
   });
 }
 
