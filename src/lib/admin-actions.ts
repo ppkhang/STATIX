@@ -4,6 +4,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { after } from "next/server";
+import { sendUcpEvent } from "./ucp-events";
 import { addEdition, closeDrop, createDrop, scheduleDrop, updateDrop, updateEdition, type DropProblem, type Result } from "./admin-drops";
 import { markDelivered, recordUnit, shippingNotice, shipOrder, startPacking, type FulfilProblem, type FulfilResult } from "./admin-fulfilment";
 import { claimInvites, sendInvites, type ReleaseProblem } from "./invite-release";
@@ -83,6 +84,8 @@ export async function updateEditionAction(_state: AdminState, form: FormData): P
 
 const orderDone = (result: FulfilResult, input: ReturnType<typeof read>, did: "packing" | "checked" | "shipped" | "delivered"): AdminState => {
   if (!result.ok) return { error: result.error, values: input.values() };
+  // UCP follows packing, shipping and delivery; sendUcpEvent skips website orders
+  if (did !== "checked") after(() => sendUcpEvent(input.text("order"), "order.status_changed"));
   redirect(`/admin/orders/${encodeURIComponent(input.text("order"))}?done=${did}`);
 };
 

@@ -116,3 +116,16 @@ export function checkoutView(co: { id: string; status: string; region: string },
     hold: { held: status === "open", expires_at: earliest ? new Date(earliest).toISOString() : null },
   };
 }
+
+// -- orders (slice C) --
+
+/** STATIX's order status as UCP knows it. A refund after delivery has no UCP status yet (UCP refuses delivered -> cancelled). */
+const ORDER_STATUS: Record<string, string> = {
+  pending: "pending_payment", paid: "placed", confirmed: "placed", packing: "processing", shipped: "shipped",
+  delivered: "delivered", completed: "delivered", cancelled: "cancelled", refunded: "cancelled",
+};
+export const ucpOrderStatus = (status: string) => ORDER_STATUS[status] ?? "pending_payment";
+
+/** The latest payment's status; "created" has not been tried yet, and a cancelled try failed. */
+export const ucpPaymentStatus = (status: string | null | undefined) =>
+  status === "succeeded" ? "succeeded" : status === "failed" || status === "cancelled" ? "failed" : "pending";

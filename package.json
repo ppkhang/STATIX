@@ -23,7 +23,7 @@
     "check:load": "node --env-file-if-exists=.env.local --import tsx scripts/load-test.ts",
     "invites:release": "node --env-file-if-exists=.env.local --import tsx scripts/release-invites.ts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
-    "test": "node --import tsx --test src/lib/drop-status.test.ts src/lib/auth-rules.test.ts src/lib/waitlist-rules.test.ts src/lib/manage-token.test.ts src/lib/invite-rules.test.ts src/lib/purchase-rules.test.ts src/lib/checkout-rules.test.ts src/lib/order-rules.test.ts src/lib/totp.test.ts src/lib/drop-admin-rules.test.ts src/lib/payment-rules.test.ts src/lib/shop-api.test.ts src/lib/oauth-rules.test.ts"
+    "test": "node --import tsx --test src/lib/drop-status.test.ts src/lib/auth-rules.test.ts src/lib/waitlist-rules.test.ts src/lib/manage-token.test.ts src/lib/invite-rules.test.ts src/lib/purchase-rules.test.ts src/lib/checkout-rules.test.ts src/lib/order-rules.test.ts src/lib/totp.test.ts src/lib/drop-admin-rules.test.ts src/lib/payment-rules.test.ts src/lib/shop-api.test.ts src/lib/oauth-rules.test.ts src/lib/ucp-events.test.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
