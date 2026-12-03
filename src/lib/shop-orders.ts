@@ -6,7 +6,7 @@ import { db } from "../db";
 import { customerOrder, hold, payment, refund, shopCheckout, editionUnit, orderLine } from "../db/schema";
 import { extendHold } from "./holds";
 import { findOrder } from "./orders";
-import { expireStaleOrders, startPayment } from "./payments";
+import { cancelForUcp, expireStaleOrders, startPayment } from "./payments";
 import { mockPaymentsOn } from "./payment-rules";
 import { ucpOrderStatus, ucpPaymentStatus, type ShopError } from "./shop-api";
 
@@ -97,4 +97,23 @@ export async function orderByKey(accountId: string, key: string, appUrl: string)
   const [row] = await db.select({ no: customerOrder.orderNo }).from(payment).innerJoin(customerOrder, eq(payment.orderId, customerOrder.id))
     .where(and(eq(payment.idempotencyKey, key), eq(customerOrder.accountId, accountId)));
   return row ? read(accountId, row.no, appUrl) : fail("NOT_FOUND", 404, "no order for this key");
+}
+
+/** UCP cancels an order. The answer has the mock shop's shape: the order, and the refund reference if money is due back. */
+export async function cancelByNo(accountId: string, orderNo: string, key: string | null, onlyIfUnpaid: boolean, appUrl: string):
+  Promise<{ ok: true; body: { order: OrderView; refund_ref: string | null } } | { ok: false; error: ShopError }> {
+  if (!key || !KEY.test(key)) return { ok: false, error: { code: "INVALID_REQUEST", status: 400, message: "Idempotency-Key header is required" } };
+  await expireStaleOrders(accountId);
+  const done = await cancelForUcp(accountId, orderNo.slice(0, 40), key, onlyIfUnpaid);
+  if (!done.ok) {
+    const errors: Record<string, ShopError> = {
+      gone: { code: "NOT_FOUND", status: 404, message: "order not found" },
+      paid: { code: "ORDER_PAID", status: 409, message: "the order is paid or being paid, the user has to agree" },
+      cannot: { code: "CANNOT_CANCEL", status: 409, message: "this order can no longer be cancelled" },
+      keyUsed: { code: "IDEMPOTENCY_CONFLICT", status: 422, message: "key already used for another order" },
+    };
+    return { ok: false, error: errors[done.error] };
+  }
+  const view = await viewOf(accountId, done.orderNo, appUrl);
+  return { ok: true, body: { order: view!, refund_ref: view!.refund_ref } };
 }

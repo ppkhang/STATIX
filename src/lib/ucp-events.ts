@@ -3,7 +3,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { customerOrder } from "../db/schema";
+import { customerOrder, payment, refund } from "../db/schema";
 import { ucpOrderStatus } from "./shop-api";
 
 /** `sha256=` + HMAC of `timestamp.body`, over the exact bytes sent. UCP checks it the same way. */
@@ -24,6 +24,11 @@ export async function sendUcpEvent(orderNo: string, type: UcpEvent, extra: Recor
   try {
     const [order] = await db.select({ status: customerOrder.status, checkoutId: customerOrder.checkoutId }).from(customerOrder).where(eq(customerOrder.orderNo, orderNo));
     if (!order?.checkoutId) return; // a website order: UCP knows nothing of it
+    if (type === "order.cancelled" && !extra.refund_ref) {
+      const [back] = await db.select({ id: refund.id }).from(refund).innerJoin(payment, eq(refund.paymentId, payment.id))
+        .innerJoin(customerOrder, eq(payment.orderId, customerOrder.id)).where(eq(customerOrder.orderNo, orderNo)).limit(1);
+      extra = { ...extra, refund_ref: back?.id ?? null };
+    }
     const body = eventBody(type, orderNo, order.status, extra);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const response = await fetch(url, {
