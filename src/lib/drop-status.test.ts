@@ -40,6 +40,15 @@ test("the current drop is the earliest one still open", () => {
   assert.equal(pick([{ ...one, state: "draft" }]), undefined);
 });
 
+test("the catalog is never the current drop, and is public at any time", () => {
+  const catalog = { state: "public", kind: "catalog", number: 0, earlyAccessAt: null, publicAt: new Date("2026-01-01"), closeAt: null };
+  const one = { ...drop, number: 1 };
+  assert.equal(currentDrop([catalog, one], at("19:45"))?.number, 1);
+  assert.equal(currentDrop([catalog], at("19:45")), undefined);
+  for (const time of ["00:00", "19:45", "23:59"]) assert.equal(dropStatus(catalog, at(time), 5)?.state, "public");
+  assert.equal(dropStatus(catalog, at("21:00"), 0)?.state, "sold_out");
+});
+
 test("the column can hide or close a drop", () => {
   assert.equal(dropStatus({ ...drop, state: "draft" }, at("21:00"), 5), null);
   assert.equal(dropStatus({ ...drop, state: "closed" }, at("19:00"), 5)?.state, "closed");
