@@ -41,7 +41,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
     ? level.code === "founder" || (await invitedTo(me.id, run.id)) : null;
 
   const ship = (await listAddresses(me.id)).find((row) => row.isDefault) ?? null;
-  const { phone } = await searchParams;
+  const { phone, change } = await searchParams;
+  const codeStep = Boolean(pending) && change !== "phone";
 
   const perk = a(`benefit.${level.code as "visitor" | "waitlist" | "member" | "founder"}`);
 
@@ -61,20 +62,22 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
               </div>
               <div className={card.row}>
                 <dt>{t("tier")}</dt>
-                <dd>{t(`tiers.${level.code}`)}</dd>
+                <dd><span className={`${card.pill} ${card.hi}`}>{t(`tiers.${level.code}`)}</span></dd>
               </div>
               <div className={card.row}>
                 <dt>{t("field.phone")}</dt>
-                <dd>{me.phoneVerified ? me.phone : t("noPhone")}</dd>
+                <dd className={me.phoneVerified ? undefined : card.dim}>{me.phoneVerified ? me.phone : t("noPhone")}</dd>
                 {me.emailVerified && (
                   <dd className={card.act}>
-                    <Popup button={a(me.phoneVerified ? "change" : "add")} title={t("phoneTitle")} close={a("close")} startOpen={Boolean(pending)}>
-                      <AuthForm key="phone" action={sendPhoneCode} fields={["phone"]} submit={t("sendCode")} />
-                      {pending && (
+                    <Popup button={a(me.phoneVerified ? "change" : "add")} title={t("phoneTitle")} close={a("close")} startOpen={Boolean(pending) || change === "phone"}>
+                      {codeStep && pending ? (
                         <>
                           <p role="status">{t("codeSent", { phone: pending.phone })}</p>
                           <AuthForm key="code" action={checkPhoneCode} fields={["code"]} submit={t("checkCode")} />
+                          <Link href="/account?change=phone">{a("otherNumber")}</Link>
                         </>
+                      ) : (
+                        <AuthForm key="phone" action={sendPhoneCode} fields={["phone"]} submit={t("sendCode")} />
                       )}
                     </Popup>
                   </dd>
@@ -82,7 +85,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
               </div>
               <div className={card.row}>
                 <dt>{a("shipping")}</dt>
-                <dd>{ship ? `${ship.recipient}, ${ship.street}, ${ship.ward}, ${ship.province}` : a("noShipping")}</dd>
+                <dd className={ship ? undefined : card.dim}>{ship ? `${ship.recipient}, ${ship.street}, ${ship.ward}, ${ship.province}` : a("noShipping")}</dd>
                 <dd className={card.act}>
                   <Link href={ship ? `/account/addresses?edit=${ship.id}#address-form` : "/account/addresses#address-form"}>{a(ship ? "change" : "add")}</Link>
                 </dd>
@@ -93,12 +96,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
               <p className={card.line}>{perk}</p>
             </details>
 
-            <nav className={card.links} aria-label={a("tiles")}>
-              <Link href="/account/orders">{a("orders")}</Link>
-              <Link href="/account/addresses">{a("addresses")}</Link>
-              {listed && <Link href={`/preferences/${manageToken(listed)}`}>{t("waitlistPrivacy")}</Link>}
-              <Link href="/account/delete">{a("delete")}</Link>
+            <nav className={card.tiles} aria-label={a("tiles")}>
+              <Link href="/account/orders">{a("orders")}<i aria-hidden="true">→</i></Link>
+              <Link href="/account/addresses">{a("addresses")}<i aria-hidden="true">→</i></Link>
+              {listed && <Link href={`/preferences/${manageToken(listed)}`}>{t("waitlistPrivacy")}<i aria-hidden="true">→</i></Link>}
             </nav>
+            <Link href="/account/delete" className={card.quiet}>{a("delete")}</Link>
           </div>
         </div>
 
