@@ -18,6 +18,7 @@
     "home": "STATIX, home",
     "menu": "Main menu",
     "drop": "Drop 001",
+    "shop": "Shop",
     "signIn": "Log in",
     "footerNav": "Footer",
     "terms": "Terms",
@@ -35,7 +36,14 @@
     "decline": "Decline"
   },
   "shop": {
-    "empty": "No products yet."
+    "empty": "No products yet.",
+    "title": "Shop",
+    "aside": "On sale any day.",
+    "intro": "Everyday STATIX. No countdown, no waitlist.",
+    "inStock": "{left, number} in stock",
+    "soldOut": "Sold out",
+    "buyNow": "Buy now",
+    "stale": "Can't reach the server. The stock shown may be out of date."
   },
   "drop": {
     "state": {
@@ -82,6 +90,8 @@
     "modelAlt": "3D model of {name}. Drag to rotate.",
     "modelFailed": "The 3D view didn't load. Showing the photo.",
     "leftOf": "{left, number} / {size, number} left",
+    "catalogState": "Catalog · on sale",
+    "soldOutNow": "Sold out for now.",
     "specs": "Specs",
     "inBox": "In the box",
     "specsSoon": "Full specs land before the drop.",

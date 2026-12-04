@@ -17,7 +17,7 @@ export function useLiveDrop(initial: DropSnapshot) {
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const response = await fetch(`/api/drops/${initial.number}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+        const response = await fetch(initial.catalog ? "/api/catalog" : `/api/drops/${initial.number}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
         if (!response.ok) throw new Error(String(response.status));
         const next: DropSnapshot = await response.json();
         if (stopped) return;

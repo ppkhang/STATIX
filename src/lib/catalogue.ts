@@ -13,6 +13,8 @@ export type DropSnapshot = {
   number: number; name: string; state: DropState; serverNow: string;
   earlyAccessAt: string | null; publicAt: string | null; nextAt: string | null;
   editions: Edition[];
+  /** Set on the catalog's snapshot only: no numbers, countdown or close, and its live address is /api/catalog. */
+  catalog?: true;
 };
 
 /** One drop with its live counts, or the current one (drop-status.ts) when no number is given. Never the catalog. */
@@ -53,6 +55,7 @@ async function snapshot(drop: typeof dropRun.$inferSelect): Promise<DropSnapshot
     publicAt: drop.publicAt?.toISOString() ?? null,
     nextAt: status.nextAt?.toISOString() ?? null,
     editions,
+    ...(drop.kind === "catalog" && { catalog: true as const }),
   };
 }
 

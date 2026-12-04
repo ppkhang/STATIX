@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { currentAccount } from "@/auth";
+import { catalogOn } from "@/lib/catalog-rules";
 import { logout } from "@/lib/auth-actions";
 import NavLink from "@/components/NavLink";
 import { HeaderSwitch } from "@/components/ProductSwitch";
@@ -24,6 +25,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           <div className={styles.group}>
             {/* a product belongs to the drop, so product pages light this up too */}
             <NavLink href="/drop/001" within={["/drop", "/p"]}>{t("drop")}</NavLink>
+            {catalogOn() && <NavLink href="/shop" within={["/shop"]}>{t("shop")}</NavLink>}
           </div>
           <div className={`${styles.group} ${styles.you}`}>
             {me ? (
@@ -45,6 +47,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <span className={styles.logo} data-not-on-entry="">STATIX</span>
         <nav className={styles.links} aria-label={t("footerNav")}>
           <Link href="/drop/001" data-not-on-entry="">{t("drop")}</Link>
+          {catalogOn() && <Link href="/shop" data-not-on-entry="">{t("shop")}</Link>}
           {/* the policies are only down here, so this is where they show you're on them */}
           <NavLink href="/terms">{t("terms")}</NavLink>
           <NavLink href="/returns">{t("returns")}</NavLink>
