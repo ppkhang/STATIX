@@ -3,7 +3,8 @@
 // Run: npm run check:shop-orders
 // Makes its own drop (number 900_997, never the current one) and test accounts, and removes them after.
 import assert from "node:assert/strict";
-import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { execFileSync } from "node:child_process";
+import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, refund, shopCheckout, tier, variant } from "../src/db/schema";
 import { getCatalog, getDrop } from "../src/lib/catalogue";
@@ -317,6 +318,22 @@ async function main() {
   }
   refused(await buyCatalog(eve, pad.id), "CAP_REACHED");
   ok("the cap of 5 per person is enforced on a catalog item");
+
+  // restocking: new numbers continue after the last one and the size grows (the script, as an operator would run it)
+  const tote = catalog.editions.find((e) => e.slug === "static-tote")!;
+  const restock = (args: string[]) => execFileSync(process.execPath, ["--import", "tsx", "scripts/catalog-restock.ts", ...args], { encoding: "utf8", stdio: "pipe" });
+  restock(["static-tote", "2"]);
+  const [grown] = await db.select({ size: edition.size }).from(edition).where(eq(edition.id, tote.id));
+  const numbers = (await db.select({ n: editionUnit.number }).from(editionUnit).where(eq(editionUnit.editionId, tote.id))).map((r) => r.n);
+  assert.equal(grown.size, tote.size + 2);
+  assert.equal(Math.max(...numbers), tote.size + 2);
+  assert.equal(new Set(numbers).size, numbers.length);
+  assert.throws(() => restock(["static-one", "2"]), /No catalog item/); // a drop's item can't be restocked
+  // put the seed's size back
+  await db.delete(editionUnit).where(and(eq(editionUnit.editionId, tote.id), sql`${editionUnit.number} > ${tote.size}`));
+  await db.update(edition).set({ size: tote.size }).where(eq(edition.id, tote.id));
+  // the audit row stays: audit_log is append-only, which is what it is for
+  ok("restock adds numbers after the last one and grows the size; a drop's item is refused");
 
   await cleanUp();
   console.log("check:shop-orders (parts 1 to 5) passed");

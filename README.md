@@ -136,11 +136,13 @@ npm install
 cp .env.example .env.local   # local defaults work for the database
 npm run db:up                # Postgres in Docker
 npm run db:migrate
-npm run db:seed              # tiers, 4 products, Drop 001 with 500-unit editions
+npm run db:seed              # tiers, 4 products, Drop 001 with 500-unit editions, and a test catalog of 6 items
 npm run dev                  # http://localhost:3000
 ```
 
 Checks: `npm run lint`, `npm test`, `npm run build`.
+
+**Test catalog (off by default).** Drop 001 opens on 20/12, so nothing can be bought before then. Set `CATALOG=1` in `.env.local` and `/shop` lists six placeholder items that are on sale any day, for people and for UCP agents alike. They buy through the same holds, orders and mock payment as the drop, with up to 5 of each per person and no unit numbers shown. Leave it unset on a live site: the placeholder prices are made up. Add stock with `npm run catalog:restock -- <slug> <count>`.
 
 Schema changes: edit `src/db/schema.ts`, then `npm run db:generate` and `npm run db:migrate`.
 

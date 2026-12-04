@@ -108,7 +108,8 @@ export async function scheduleDrop(actor: Staff, number: number): Promise<Result
 export async function closeDrop(actor: Staff, number: number): Promise<Result> {
   return change(actor, async (tx) => {
     const drop = await lockDrop(tx, number);
-    if (drop.state === "draft" || drop.state === "closed") throw new Refused("notOpenToClose");
+    // the catalog is always open: closing it would take every catalog item off sale for good
+    if (drop.kind === "catalog" || drop.state === "draft" || drop.state === "closed") throw new Refused("notOpenToClose");
     await tx.update(dropRun).set({ state: "closed" }).where(eq(dropRun.id, drop.id));
     const runs = tx.select({ id: edition.id }).from(edition).where(eq(edition.dropId, drop.id));
     // units first, then holds: the order holdUnit() takes them in

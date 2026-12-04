@@ -123,7 +123,7 @@ export default async function Drop({ params, searchParams }: PageProps<"/admin/d
         </>
       )}
 
-      {drop.state !== "draft" && drop.state !== "closed" && (
+      {drop.kind !== "catalog" && drop.state !== "draft" && drop.state !== "closed" && (
         // opening this is the confirm step
         <details>
           <summary className={styles.summary}>{t("closeDrop")}</summary>
