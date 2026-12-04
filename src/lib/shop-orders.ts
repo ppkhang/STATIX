@@ -19,7 +19,7 @@ const fail = (code: string, status: number, message: string): Done => ({ ok: fal
 const START_ERRORS: Record<string, ShopError> = {
   noHold: { code: "CHECKOUT_EXPIRED", status: 409, message: "the hold on these units has ended" },
   noAddress: { code: "NOT_ELIGIBLE", status: 403, message: "add a default shipping address on the STATIX website first" },
-  twoDrops: { code: "INVALID_REQUEST", status: 422, message: "units from two drops cannot be bought together" },
+  twoDrops: { code: "INVALID_REQUEST", status: 422, message: "units from two drops, or from the catalog and a drop, cannot be bought together" },
   closed: { code: "NOT_OPEN", status: 409, message: "the drop is closed" },
   badKey: { code: "IDEMPOTENCY_CONFLICT", status: 422, message: "this key belongs to another order" },
 };

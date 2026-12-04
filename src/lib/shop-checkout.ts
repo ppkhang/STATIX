@@ -3,7 +3,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { address, edition, editionUnit, hold, shopCheckout, variant } from "../db/schema";
-import { polledDrop, type DropSnapshot } from "./catalogue";
+import { polledCatalog, polledDrop, type DropSnapshot } from "./catalogue";
 import { extendHold, holdUnit, releaseHold } from "./holds";
 import { allow } from "./rate-limit";
 import { checkoutView, holdError, NO_ADDRESS, quote, shopProducts, type HeldLine, type QuoteBody, type ShopError } from "./shop-api";
@@ -36,10 +36,18 @@ const viewOf = async (co: NonNullable<Awaited<ReturnType<typeof mine>>>): Promis
   ({ ok: true, view: checkoutView(co, await held(co.id)) });
 
 /** All or nothing: if one unit can't be held, the ones already taken are given back. */
-export async function createCheckout(accountId: string, clientId: string, body: QuoteBody, drop?: DropSnapshot | null): Promise<Done> {
+export async function createCheckout(accountId: string, clientId: string, body: QuoteBody, drop?: DropSnapshot | null, catalog?: DropSnapshot | null): Promise<Done> {
   if (drop === undefined) drop = await polledDrop(); // the current drop; a script can name another
-  const priced = quote(shopProducts(drop), body);
+  if (catalog === undefined) catalog = await polledCatalog(); // null unless CATALOG=1
+  const priced = quote(shopProducts(drop, catalog), body);
   if ("error" in priced) return fail(priced.error.code, priced.error.code === "NOT_FOUND" ? 404 : 422, priced.error.message);
+  // one source per order (K4): the lines are the catalog's or the drop's, never both
+  const inCatalog = new Set(catalog?.editions.map((e) => e.id));
+  const fromCatalog = priced.lines.map((l) => inCatalog.has(l.variant_id));
+  if (fromCatalog.some(Boolean) && !fromCatalog.every(Boolean)) {
+    return fail("INVALID_REQUEST", 422, "catalog items and drop items can't be bought together; check out one, then the other");
+  }
+  if (fromCatalog[0]) drop = catalog;
   if (!drop || !["early_access", "public"].includes(drop.state)) {
     const e = holdError(drop?.state === "sold_out" ? "soldOut" : drop?.state === "closed" ? "closed" : "notOpen");
     return fail(e.code, e.status, e.message);
