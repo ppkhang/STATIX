@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { currentAccount } from "@/auth";
 import { listAddresses, makeDefault, removeAddress, writeAddress } from "./addresses";
 import { safeNext } from "./auth-rules";
-import { cleanAddress, type AddressProblem } from "./checkout-rules";
+import { cleanAddress, cleanPin, type AddressProblem } from "./checkout-rules";
+import { inList } from "./vn-places";
 import { extendHold, holdUnit, releaseHold, type HoldResult } from "./holds";
 import { allow } from "./rate-limit";
 
@@ -40,7 +41,7 @@ export async function release(form: FormData) {
   redirect("/checkout?released=1");
 }
 
-export type AddressState = { error?: AddressProblem | "full" | "gone"; values?: Record<string, string> };
+export type AddressState = { error?: AddressProblem | "full" | "gone" | "place"; values?: Record<string, string> };
 
 /**
  * Checkout sends no id and edits the default address (or adds the first). The address book sends the id it is
@@ -56,7 +57,12 @@ export async function saveAddress(_state: AddressState, form: FormData): Promise
   const asked = field(form, "id");
   if (asked && asked !== "new" && !UUID.test(asked)) return { error: "gone", values };
   const id = asked === "new" ? undefined : asked || (await listAddresses(me.id)).find((row) => row.isDefault)?.id;
-  const written = await writeAddress(me.id, result.value, id);
+  // a place from the list, or exactly what that address already had (rows saved before the pickers keep working)
+  const now = id ? (await listAddresses(me.id)).find((row) => row.id === id) : undefined;
+  const kept = now?.province === result.value.province && now.ward === result.value.ward;
+  if (!kept && !inList(result.value.province, result.value.ward)) return { error: "place", values };
+  const pin = form.has("lat") ? cleanPin(field(form, "lat"), field(form, "lng")) : undefined;
+  const written = await writeAddress(me.id, result.value, id, pin);
   if (written !== "ok") return { error: written, values };
   redirect(book ? "/account/addresses?done=saved" : "/checkout?saved=1");
 }

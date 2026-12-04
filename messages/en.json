@@ -722,8 +722,17 @@
       "tooLong": "One of those is too long.",
       "badPhone": "Enter a Vietnamese mobile number.",
       "full": "Your address book is full. Delete one first.",
-      "gone": "That address no longer exists."
+      "gone": "That address no longer exists.",
+      "place": "Pick the province and ward from the lists."
     },
+    "choose": "Choose…",
+    "pickOnMap": "Pick on map",
+    "showPin": "Show pin on map",
+    "hideMap": "Hide map",
+    "useLocation": "Use my location",
+    "removePin": "Remove pin",
+    "pinSaved": "Pin set. It saves with the address.",
+    "mapLabel": "Map: click to drop a pin on your address",
     "otherAddress": "Use another saved address",
     "deliverHere": "Deliver here",
     "summary": "Summary",

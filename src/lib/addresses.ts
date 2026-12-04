@@ -23,16 +23,23 @@ export async function listAddresses(accountId: string) {
   return db.select().from(address).where(eq(address.accountId, accountId)).orderBy(desc(address.isDefault), asc(address.recipient), asc(address.id));
 }
 
-/** `id` edits that address; without one a new address is added, and the first becomes the default. */
-export async function writeAddress(accountId: string, value: Address, id?: string): Promise<"ok" | "gone" | "full"> {
+type Pin = { lat: number; lng: number } | null;
+
+/**
+ * `id` edits that address; without one a new address is added, and the first becomes the default.
+ * `pin`: undefined leaves the saved pin alone (checkout has no map); null clears it. Drizzle skips undefined in
+ * .set(), so a clear has to be an explicit null.
+ */
+export async function writeAddress(accountId: string, value: Address, id?: string, pin?: Pin): Promise<"ok" | "gone" | "full"> {
+  const where = pin === undefined ? {} : { lat: pin?.lat ?? null, lng: pin?.lng ?? null };
   return locked(accountId, async (tx) => {
     if (id) {
-      const changed = await tx.update(address).set(value).where(own(accountId, id)).returning({ id: address.id });
+      const changed = await tx.update(address).set({ ...value, ...where }).where(own(accountId, id)).returning({ id: address.id });
       return changed.length ? "ok" : "gone";
     }
     const mine = await tx.select({ isDefault: address.isDefault }).from(address).where(eq(address.accountId, accountId));
     if (mine.length >= MAX_ADDRESSES) return "full";
-    await tx.insert(address).values({ ...value, accountId, isDefault: !mine.some((row) => row.isDefault) });
+    await tx.insert(address).values({ ...value, ...where, accountId, isDefault: !mine.some((row) => row.isDefault) });
     return "ok";
   });
 }

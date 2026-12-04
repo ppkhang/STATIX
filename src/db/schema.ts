@@ -2,7 +2,7 @@
 // Money is integer VND. Timestamps are UTC (timestamptz).
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid,
+  boolean, check, doublePrecision, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -95,6 +95,9 @@ export const address = pgTable("address", {
   street: text("street").notNull(),
   receiverPhone: text("receiver_phone").notNull(),
   isDefault: boolean("is_default").notNull().default(false),
+  // the pin the customer dropped on the map; optional, and never part of what the Shop API returns
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
 });
 
 export const product = pgTable("product", {

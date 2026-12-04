@@ -28,36 +28,44 @@ export default async function Addresses({ searchParams }: PageProps<"/account/ad
   const hidden = (id: string) => <input type="hidden" name="id" value={id} />;
 
   return (
-    <div className={card.card}>
-      <h1>{t("title")}</h1>
-      <div className={card.body}>
-        {(done === "saved" || done === "default" || done === "deleted") && <Toast key={randomUUID()} param="done" message={t(`done.${done}`)} />}
-        <p className={card.line}>{rows.length ? t("defaultNote") : t("empty")}</p>
+    // data-fit: on a wide screen the page is one window tall (shell.module.css) and the list scrolls inside its card
+    <div className={card.fit} data-fit="">
+      <div className={`${card.card} ${card.minor} ${card.pane}`}>
+        <h1>{t("title")}</h1>
+        <div className={`${card.body} ${card.scroll}`}>
+          {(done === "saved" || done === "default" || done === "deleted") && <Toast key={randomUUID()} param="done" message={t(`done.${done}`)} />}
+          <p className={card.line}>{rows.length ? t("defaultNote") : t("empty")}</p>
 
-        {rows.map((row) => (
-          <article key={row.id} className={styles.held}>
-            <p className={card.line}>
-              <strong>{row.recipient}</strong>{row.isDefault && <> · {t("default")}</>}<br />
-              {row.street}, {row.ward}, {row.province}<br />
-              {row.receiverPhone}
-            </p>
-            <div className={styles.actions}>
-              <Link href={`/account/addresses?edit=${row.id}#address-form`} className={styles.release}>{t("edit")}</Link>
-              {!row.isDefault && (
-                <form action={setDefaultAddress}>{hidden(row.id)}<button type="submit" className={card.secondary}>{t("makeDefault")}</button></form>
-              )}
-              <details>
-                <summary className={styles.release}>{t("delete")}</summary>
-                <form action={deleteAddress} className={styles.actions}>
-                  {hidden(row.id)}<span>{t("deleteAsk")}</span><button type="submit" className={card.secondary}>{t("deleteConfirm")}</button>
-                </form>
-              </details>
-            </div>
-          </article>
-        ))}
+          {rows.map((row) => (
+            <article key={row.id} className={styles.held}>
+              <p className={card.line}>
+                <strong>{row.recipient}</strong>{row.isDefault && <> · {t("default")}</>}<br />
+                {row.street}, {row.ward}, {row.province}<br />
+                {row.receiverPhone}
+              </p>
+              <div className={styles.actions}>
+                <Link href={`/account/addresses?edit=${row.id}#address-form`} className={styles.release}>{t("edit")}</Link>
+                {!row.isDefault && (
+                  <form action={setDefaultAddress}>{hidden(row.id)}<button type="submit" className={styles.release}>{t("makeDefault")}</button></form>
+                )}
+                <details>
+                  <summary className={styles.release}>{t("delete")}</summary>
+                  <form action={deleteAddress} className={styles.actions}>
+                    {hidden(row.id)}<span>{t("deleteAsk")}</span><button type="submit" className={card.secondary}>{t("deleteConfirm")}</button>
+                  </form>
+                </details>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className={card.paneFoot}>
+          <nav className={card.links}><Link href="/account">{account("back")}</Link></nav>
+        </div>
+      </div>
 
-        <section className={card.section} id="address-form">
-          <h2>{editing ? t("editTitle") : t("add")}</h2>
+      <div className={`${card.card} ${card.minor} ${card.pane}`} id="address-form">
+        <h2>{editing ? t("editTitle") : t("add")}</h2>
+        <div className={`${card.body} ${card.scroll}`}>
           {editing || rows.length < MAX_ADDRESSES ? (
             // keyed by what it edits, so the fields start over when that changes
             <AddressForm key={editing?.id ?? `new-${rows.length}`} id={editing?.id ?? "new"} saved={editing ?? null} />
@@ -65,9 +73,7 @@ export default async function Addresses({ searchParams }: PageProps<"/account/ad
             <p className={card.line}>{t("full", { max: MAX_ADDRESSES })}</p>
           )}
           {editing && <nav className={card.links}><Link href="/account/addresses">{t("cancel")}</Link></nav>}
-        </section>
-
-        <nav className={card.links}><Link href="/account">{account("back")}</Link></nav>
+        </div>
       </div>
     </div>
   );

@@ -36,3 +36,10 @@ a.release, summary.release { display: inline-flex; align-items: center; }
 .pay label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .pay input { width: 20px; height: 20px; flex: none; accent-color: var(--bg); }
 .pay a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* the address map: the form's width, a fixed height so the page below does not jump, under the sticky header */
+.map { height: 240px; border: 2px solid var(--bg); background: #d9d6e0; z-index: 0; }
+.mapBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.mapNote { font-size: 13px; }
+.address select { min-width: 0; min-height: 48px; padding: 0 10px; border: 2px solid var(--bg); border-radius: 0; background: #fff; color: var(--bg); font: inherit; font-size: 16px; }
+.address select:disabled { background: rgba(255, 255, 255, .55); color: rgba(11, 10, 15, .55); }
