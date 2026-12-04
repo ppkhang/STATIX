@@ -6,23 +6,28 @@ import Link from "next/link";
 import ProductSwitch from "@/components/ProductSwitch";
 import ProductView from "@/components/ProductView";
 import styles from "@/components/product.module.css";
-import { getDrop } from "@/lib/catalogue";
+import { getCatalog, getDrop } from "@/lib/catalogue";
 import { productContent, type ProductContent } from "@/lib/product-content";
 import { productMedia } from "@/lib/product-media";
 
 export const dynamic = "force-dynamic"; // stock and drop state are live
 
-// the page and its title share one read
-const currentDrop = cache(() => getDrop());
+// the page and its title share one read: the product is the drop's, or else the catalog's (null unless CATALOG=1)
+const source = cache(async (slug: string) => {
+  const drop = await getDrop();
+  if (drop?.editions.some((e) => e.slug === slug)) return drop;
+  const catalog = await getCatalog();
+  return catalog?.editions.some((e) => e.slug === slug) ? catalog : null;
+});
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const drop = await currentDrop();
+  const drop = await source(slug);
   const edition = drop?.editions.find((e) => e.slug === slug);
   if (!drop || !edition) return {};
   const title = `${edition.name} | STATIX`;
   const kind = productContent[slug]?.kind;
-  const description = `${kind ? `${kind}. ` : ""}${drop.name}, numbered run.`;
+  const description = `${kind ? `${kind}. ` : ""}${drop.catalog ? "Always in stock." : `${drop.name}, numbered run.`}`;
   const url = `/p/${slug}`;
   return {
     title, description, alternates: { canonical: url },
@@ -33,21 +38,21 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 export default async function Product({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
   const t = await getTranslations("product");
-  const drop = await currentDrop();
+  const drop = await source(slug);
   const edition = drop?.editions.find((e) => e.slug === slug);
   if (!drop || !edition) notFound();
 
   const media = productMedia(slug);
   const content: ProductContent = productContent[slug]
     ?? { word: edition.name.toUpperCase(), kind: "", note: "", details: [], specs: [], inBox: [] };
-  // every product in the drop, one card each, always in the same order
+  // every product in the drop (or the catalog), one card each, always in the same order
   const lineup = [...new Map(drop.editions.map((e) => [e.slug, e])).values()];
   // a close-up shows once there is a real detail shot, or a main photo to cut it from
   const closeUps = content.details
     .map((detail, i) => ({ ...detail, file: media.details[i] }))
     .filter((detail) => detail.file ?? media.photo);
   const tapes = [
-    ["tape-a", [edition.name, drop.name, "Numbered run", "No restocks"]],
+    ["tape-a", drop.catalog ? [edition.name, "Catalog", "Always in stock", "Ships in 3 days"] : [edition.name, drop.name, "Numbered run", "No restocks"]],
     ["tape-b", ["Soft signal", content.kind || edition.name, "Tune in", content.word]],
   ] as const;
 

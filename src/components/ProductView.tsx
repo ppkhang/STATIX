@@ -10,6 +10,7 @@ import type { ProductContent } from "@/lib/product-content";
 import type { Media } from "@/lib/product-media";
 import { arrowStep, slideSwap } from "@/lib/swap";
 import Countdown from "./Countdown";
+import BuyButton from "./BuyButton";
 import DropAction from "./DropAction";
 import ProductGallery, { type Showcase } from "./ProductGallery";
 import { useLiveDrop } from "./useLiveDrop";
@@ -55,7 +56,8 @@ export default function ProductView({ initial, slug, media, content, closeUps, s
   const buttons = useRef(new Map<Tab, HTMLButtonElement>());
   const picked = editions.find((e) => e.id === pickedId) ?? editions[0];
 
-  const tabs: Tab[] = (["buy", "close", "specs", "run"] as const).filter((key) => key !== "close" || closeUps);
+  const catalog = !!drop.catalog; // always open: no numbers, run tab, restocks line or dates
+  const tabs: Tab[] = (["buy", "close", "specs", "run"] as const).filter((key) => (key !== "close" || closeUps) && (key !== "run" || !catalog));
 
   const open = (next: Tab) => {
     if (next === wanted) return;
@@ -85,9 +87,11 @@ export default function ProductView({ initial, slug, media, content, closeUps, s
   const glance: string[][] = [
     ...(content.kind ? [[t("type"), content.kind]] : []),
     [t("colour"), editions.map((e) => e.colour).join(", ")],
-    [t("editionSize"), picked.size.toLocaleString("en-US")],
-    [t("numbers"), `${range.from}–${range.to}`],
-    [t("restocks"), t("none")],
+    ...(catalog ? [] : [
+      [t("editionSize"), picked.size.toLocaleString("en-US")],
+      [t("numbers"), `${range.from}–${range.to}`],
+      [t("restocks"), t("none")],
+    ]),
     [t("price"), `${formatVnd(picked.priceVnd)} · ${t("vatShort")}`],
     ...(headStart > 0 ? [[t("headStart"), t("minutes", { minutes: headStart })]] : []),
     ...times,
@@ -120,7 +124,7 @@ export default function ProductView({ initial, slug, media, content, closeUps, s
             {panel("buy", (
               <>
                 <div className={styles.box}>
-                  <p className={styles.state} role="status">{drop.name} · {d(`state.${state}`)}</p>
+                  <p className={styles.state} role="status">{catalog ? (state === "sold_out" ? t("soldOutNow") : t("catalogState")) : `${drop.name} · ${d(`state.${state}`)}`}</p>
                   <div className={`stock ${styles.stock}`}>
                     <p className="stock-text">{t("leftOf", { left: picked.left, size: picked.size })}</p>
                     <div className="stock-bar" aria-hidden="true"><span style={{ width: `${(picked.left / picked.size) * 100}%` }} /></div>
@@ -140,16 +144,21 @@ export default function ProductView({ initial, slug, media, content, closeUps, s
                     <p className={styles.vat}>{t("vat")}</p>
                   </div>
                   <div className={styles.action}>
-                    <DropAction state={state} earlyAccessAt={drop.earlyAccessAt} publicAt={drop.publicAt} editionId={picked.id} />
+                    {catalog ? (
+                      // never "join the waitlist": there is no next drop to wait for
+                      state === "sold_out" ? null : <BuyButton key={picked.id} editionId={picked.id} label={d("buyNow")} minutes={0} />
+                    ) : (
+                      <DropAction state={state} earlyAccessAt={drop.earlyAccessAt} publicAt={drop.publicAt} editionId={picked.id} />
+                    )}
                     {stale && <p role="status">{d("stale")}</p>}
                   </div>
-                  {facts([[t("numbers"), `${range.from}–${range.to}`], [t("restocks"), t("none")], ...times])}
+                  {!catalog && facts([[t("numbers"), `${range.from}–${range.to}`], [t("restocks"), t("none")], ...times])}
                 </div>
               </>
             ))}
             {closeUps && panel("close", closeUps)}
             {panel("specs", <>{facts(glance)}{specs}</>)}
-            {panel("run", (
+            {!catalog && panel("run", (
               <>
                 <div className={styles.plate}>
                   <p className={styles.plateLabel}>{t("numbered")}</p>
