@@ -180,6 +180,7 @@
       "member": "Member",
       "founder": "Founder"
     },
+    "verifyTitle": "Verify email",
     "verifyBeforeBuying": "Verify your email before you can buy.",
     "phoneTitle": "Phone check",
     "sendCode": "Send code",
@@ -360,6 +361,11 @@
     "earlyNo": "You're not in the early access group for {drop}. You can buy from the public opening.",
     "toDrop": "See the drop",
     "back": "Back to account",
+    "shipping": "Ships to",
+    "noShipping": "no address yet",
+    "change": "Change",
+    "close": "Close",
+    "add": "Add",
     "delete": "Delete account"
   },
   "addresses": {

@@ -27,7 +27,7 @@ export default function AddressForm({ saved, id }: { saved: Address | null; id?:
           />
         </label>
       ))}
-      <button type="submit" className={`${waitlist.secondary} ${styles.wide}`} disabled={pending}>{t("saveAddress")}</button>
+      <button type="submit" className={`${waitlist.primary} ${styles.wide}`} disabled={pending}>{t("saveAddress")}</button>
       <p id="address-error" role="alert" className={`${styles.error} ${styles.wide}`}>{state.error ? t(`addressError.${state.error}`) : ""}</p>
     </form>
   );

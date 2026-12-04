@@ -1,7 +1,7 @@
 /* Waitlist pages: one card, a straight header joined to its body, like Tune in and the auth cards. */
 .card { width: 100%; max-width: 620px; margin-inline: auto; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); box-shadow: 14px 14px 0 var(--accent); }
 /* two classes, to outrank the page shell's heading and paragraph styles */
-.card h1:first-child { margin: 0; padding: 20px 28px 18px; border-bottom: 3px solid var(--bg); color: var(--bg); font-size: clamp(30px, 4.6vw, 48px); line-height: 1.05; text-transform: uppercase; }
+.card :is(h1, h2):first-child { margin: 0; padding: 20px 28px 18px; border-bottom: 3px solid var(--bg); color: var(--bg); font-size: clamp(30px, 4.6vw, 48px); line-height: 1.05; text-transform: uppercase; }
 .body { display: flex; flex-direction: column; gap: 18px; padding: 24px 28px 28px; }
 .card .line, .card .lead { max-width: none; color: var(--bg); }
 .card .lead { font: 900 18px/1.4 var(--font-main); }
@@ -44,3 +44,34 @@
 .toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--bg); transition: translate .16s; }
 .toggle[aria-checked="true"] i { background: var(--accent); }
 .toggle[aria-checked="true"] i::after { translate: 24px 0; }
+
+/* account page */
+.facts { margin: 0; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 0; border-top: 1px solid rgba(11, 10, 15, .18); }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row dt { color: var(--card-ink); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.row dd { margin: 0; overflow-wrap: anywhere; font: 900 16px/1.35 var(--font-main); }
+.row .act { font-size: 14px; }
+/* the badge goes under the email, so a long address keeps the whole row */
+.row.stack dd:nth-of-type(1) { overflow-wrap: break-word; word-break: break-all; }
+.row.stack .act { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+.pill { display: inline-block; padding: 4px 10px; background: var(--bg); color: var(--accent); font: 900 11px/1.2 var(--font-main); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.pill.off { background: none; color: var(--bg); border: 2px solid var(--bg); padding: 2px 8px; }
+@media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr) auto; } .row dt { grid-column: 1 / -1; } }
+.perks { border: 2px solid var(--bg); padding: 0 16px; }
+.perks summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 900 14px/1 var(--font-main); letter-spacing: .08em; text-transform: uppercase; }
+.perks p { padding-bottom: 16px; }
+/* the countdown is drawn for a dark page, so it gets one inside the light card; the right and bottom room is for its shadow */
+.well { display: flex; flex-direction: column; gap: 14px; padding: 16px 28px 28px 16px; background: var(--bg); color: var(--ink); }
+.well p { max-width: none; }
+.row a { text-decoration: underline; text-underline-offset: 4px; }
+
+/* account: two columns on a wide screen, one when there is no room for two */
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 64px; align-items: start; width: 100%; max-width: 1100px; margin-inline: auto; }
+.col { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+.columns .card { max-width: none; }
+/* a card under the main one: a smaller header */
+.card.minor :is(h1, h2):first-child { font-size: clamp(22px, 2.6vw, 30px); }
+/* the card already frames the countdown: no second box and shadow inside the well */
+.well [role="timer"] { max-width: none; border: 0; box-shadow: none; }
+.well [role="timer"] > div + div { border-left-color: rgba(244, 242, 248, .2); }
