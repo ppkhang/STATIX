@@ -26,3 +26,14 @@ export function cleanAddress(raw: Record<keyof Address, string>): { value: Addre
   const phone = toE164VN(value.receiverPhone);
   return phone ? { value: { ...value, receiverPhone: phone } } : { problem: "badPhone" };
 }
+
+/**
+ * The pin from the map: both numbers inside Vietnam's box, or no pin. A pin that is only half there, or
+ * out of range, is dropped rather than refused: it is optional, and the typed address is what ships.
+ */
+export function cleanPin(lat: string, lng: string): { lat: number; lng: number } | null {
+  if (!lat.trim() || !lng.trim()) return null;
+  const point = { lat: Number(lat), lng: Number(lng) };
+  const ok = Number.isFinite(point.lat) && Number.isFinite(point.lng) && point.lat >= 8 && point.lat <= 24 && point.lng >= 102 && point.lng <= 110;
+  return ok ? point : null;
+}

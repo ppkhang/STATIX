@@ -75,3 +75,11 @@
 /* the card already frames the countdown: no second box and shadow inside the well */
 .well [role="timer"] { max-width: none; border: 0; box-shadow: none; }
 .well [role="timer"] > div + div { border-left-color: rgba(244, 242, 248, .2); }
+
+/* addresses: the list and the form side by side. The shell makes the page one window tall on a wide screen (data-fit);
+   each card then stops at that height and its body scrolls, so the page itself never does */
+.fit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 56px; align-items: start; width: 100%; max-width: 1100px; margin-inline: auto; }
+.fit .card { max-width: none; }
+.pane { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.pane .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.paneFoot { padding: 0 28px 20px; }

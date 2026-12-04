@@ -63,6 +63,16 @@
   .page:has([data-entry]) .footer small { display: none; }
 }
 
+/* the address book: on a wide screen one window tall, like log in. A phone scrolls the page as usual */
+@media (min-width: 900px) {
+  .page:has([data-fit]) { height: 100dvh; min-height: 0; }
+  .page:has([data-fit]) :is(.header, .footer) { padding-block: clamp(4px, calc(8dvh - 48px), 24px); row-gap: 0; }
+  .page:has([data-fit]) .footer .links { row-gap: 0; }
+  .page:has([data-fit]) .footer small { display: none; }
+  .main:has([data-fit]) { min-height: 0; overflow: hidden; padding-block: clamp(16px, 3dvh, 40px); }
+  .main > [data-fit] { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); padding-right: 14px; }
+}
+
 /* the menu's two groups: places, then you, set apart */
 .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
 .you { margin-left: 28px; }
