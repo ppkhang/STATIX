@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { currentAccount } from "@/auth";
 import styles from "@/components/checkout.module.css";
 import card from "@/components/waitlist.module.css";
-import { formatDateTime, formatVnd, unitNumber } from "@/lib/format";
+import { formatDateTime, formatVnd, unitTag } from "@/lib/format";
 import { listOrders } from "@/lib/orders";
 import { expireStaleOrders } from "@/lib/payments";
 
@@ -34,7 +34,7 @@ export default async function Orders() {
             </p>
             <p className={card.line}>
               {t("placed", { time: formatDateTime(order.createdAt.toISOString()) })}<br />
-              {order.lines.map((line) => `${line.name} No. ${unitNumber(line.number)}`).join(", ")}
+              {order.lines.map((line) => `${line.name} ${unitTag(line)}`.trim()).join(", ")}
             </p>
           </article>
         ))}

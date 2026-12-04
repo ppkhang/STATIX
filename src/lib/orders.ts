@@ -8,7 +8,7 @@ async function linesOf(orderIds: string[]) {
   if (!orderIds.length) return [];
   return db.select({
     id: orderLine.id, orderId: orderLine.orderId, priceVnd: orderLine.priceVnd, number: editionUnit.number,
-    size: edition.size, name: product.name, colour: variant.colour, drop: dropRun.name,
+    size: edition.size, name: product.name, colour: variant.colour, drop: dropRun.name, catalog: sql<boolean>`${dropRun.kind} = 'catalog'`,
   }).from(orderLine)
     .innerJoin(editionUnit, eq(orderLine.editionUnitId, editionUnit.id))
     .innerJoin(edition, eq(editionUnit.editionId, edition.id))

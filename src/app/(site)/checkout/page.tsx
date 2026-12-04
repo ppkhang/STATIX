@@ -12,7 +12,7 @@ import card from "@/components/waitlist.module.css";
 import { listAddresses } from "@/lib/addresses";
 import { extend, release, setDefaultAddress } from "@/lib/checkout-actions";
 import { shippingEstimateVnd } from "@/lib/checkout-rules";
-import { formatVnd, unitNumber } from "@/lib/format";
+import { formatVnd, unitTag } from "@/lib/format";
 import { activeHolds } from "@/lib/holds";
 import { mockPaymentsOn } from "@/lib/payment-rules";
 
@@ -55,7 +55,7 @@ export default async function Checkout({ searchParams }: PageProps<"/checkout">)
       <section className={card.section}>
         <h2>{t("yours")}</h2>
         {holds.map((held) => {
-          const unit = `No. ${unitNumber(held.number)} / ${unitNumber(held.size)}`;
+          const unit = unitTag(held) || held.name; // "Your Static Pad is held for 9:41" when there is no number
           return (
             <article key={held.id} className={styles.held}>
               <p className={styles.item}><strong>{held.name}</strong><span>{held.colour} · {held.drop}</span><b>{formatVnd(held.priceVnd)}</b></p>

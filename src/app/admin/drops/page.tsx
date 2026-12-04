@@ -16,7 +16,7 @@ export default async function Drops() {
   const t = await getTranslations("admin");
   const d = await getTranslations("drop");
   // shortcut: one count per drop; fold into one query when there are more than a handful
-  const drops = await Promise.all((await listDrops()).map(async (drop) => ({ ...drop, live: await getDrop(drop.number) })));
+  const drops = await Promise.all((await listDrops()).map(async (drop) => ({ ...drop, live: drop.kind === "catalog" ? null : await getDrop(drop.number) })));
   const time = (date: Date | null) => (date ? formatDateTime(date.toISOString()) : "—");
 
   return (
@@ -33,7 +33,7 @@ export default async function Drops() {
               <tr key={drop.id}>
                 <td><Link href={`/admin/drops/${drop.number}`}>{String(drop.number).padStart(3, "0")}</Link></td>
                 <td>{drop.name}</td>
-                <td><span className={styles.chip} data-status={drop.live?.state ?? "draft"}>{drop.live ? d(`state.${drop.live.state}`) : t("draft")}</span></td>
+                <td><span className={styles.chip} data-status={drop.kind === "catalog" ? "public" : drop.live?.state ?? "draft"}>{drop.kind === "catalog" ? t("catalog") : drop.live ? d(`state.${drop.live.state}`) : t("draft")}</span></td>
                 <td>{time(drop.earlyAccessAt)}</td>
                 <td>{time(drop.publicAt)}</td>
                 <td>{time(drop.closeAt)}</td>

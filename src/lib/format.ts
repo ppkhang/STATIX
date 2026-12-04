@@ -10,4 +10,7 @@ export const formatCount = (n: number) => count.format(n);
 export const formatVnd = (amount: number) => vnd.format(amount);
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 export const unitNumber = (n: number) => String(n).padStart(3, "0");
+/** "No. 042 / 500" for a drop's unit; the catalog's units carry no number a buyer sees. */
+export const unitTag = (line: { catalog: boolean; number: number; size: number }) =>
+  line.catalog ? "" : `No. ${unitNumber(line.number)} / ${unitNumber(line.size)}`;
 export const dropPath = (number: number) => `/drop/${unitNumber(number)}`;

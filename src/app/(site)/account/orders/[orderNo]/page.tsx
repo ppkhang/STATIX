@@ -7,7 +7,7 @@ import Toast from "@/components/Toast";
 import styles from "@/components/checkout.module.css";
 import card from "@/components/waitlist.module.css";
 import type { Address } from "@/lib/checkout-rules";
-import { formatDateTime, formatVnd, unitNumber } from "@/lib/format";
+import { formatDateTime, formatVnd, unitTag } from "@/lib/format";
 import { timeline } from "@/lib/order-rules";
 import { findOrder } from "@/lib/orders";
 import { cancelMyOrder } from "@/lib/payment-actions";
@@ -73,7 +73,7 @@ export default async function Order({ params, searchParams }: PageProps<"/accoun
             <div key={line.id} className={styles.held}>
               <p className={styles.item}>
                 <strong>{line.name}</strong>
-                <span>No. {unitNumber(line.number)} / {unitNumber(line.size)} · {line.colour} · {line.drop}</span>
+                <span>{[unitTag(line), line.colour, line.drop].filter(Boolean).join(" · ")}</span>
                 <b>{formatVnd(line.priceVnd)}</b>
               </p>
             </div>

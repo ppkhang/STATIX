@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { sendUcpEvent } from "./ucp-events";
 import { getTranslations } from "next-intl/server";
 import { currentAccount } from "@/auth";
-import { formatVnd, unitNumber } from "./format";
+import { formatVnd, unitTag } from "./format";
 import { findOrder } from "./orders";
 import { isOnlineMethod, mockPaymentsOn } from "./payment-rules";
 import { cancelOrder, confirmPayment, findPayment, startPayment, type Reported, type StartResult } from "./payments";
@@ -74,7 +74,7 @@ async function emailLater(accountId: string, to: string, orderNo: string) {
   after(async () => {
     const order = await findOrder(accountId, orderNo);
     if (!order) return;
-    const items = order.lines.map((line) => `${line.name} (${line.colour}), No. ${unitNumber(line.number)} / ${unitNumber(line.size)}`).join("\n");
+    const items = order.lines.map((line) => [`${line.name} (${line.colour})`, unitTag(line)].filter(Boolean).join(", ")).join("\n");
     await sendEmail(to, t("orderPaid.subject", { number: orderNo }), t("orderPaid.body", { number: orderNo, items, total: formatVnd(order.totalVnd), url }));
   });
 }

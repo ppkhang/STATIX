@@ -117,7 +117,7 @@ export async function activeHolds(accountId: string) {
   return db.select({
     id: hold.id, expiresAt: hold.expiresAt, extensions: hold.extensions, editionId: edition.id, size: edition.size,
     priceVnd: edition.priceVnd, number: editionUnit.number, name: product.name, slug: product.slug, colour: variant.colour,
-    drop: dropRun.name, dropNumber: dropRun.number,
+    drop: dropRun.name, dropNumber: dropRun.number, catalog: sql<boolean>`${dropRun.kind} = 'catalog'`,
   }).from(hold)
     .innerJoin(editionUnit, eq(editionUnit.holdId, hold.id))
     .innerJoin(edition, eq(hold.editionId, edition.id))
