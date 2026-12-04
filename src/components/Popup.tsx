@@ -9,7 +9,13 @@ export default function Popup({ button, title, close, startOpen, children }: {
   button: string; title: string; close: string; startOpen?: boolean; children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (startOpen && !ref.current?.open) ref.current?.showModal(); }, [startOpen]);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (startOpen && !ref.current?.open) ref.current?.showModal();
+    // the task is done (the page came back without it, e.g. after the code was accepted): put the card away
+    if (!startOpen && asked.current) ref.current?.close();
+    asked.current = Boolean(startOpen);
+  }, [startOpen]);
   return (
     <>
       <button type="button" className={styles.open} onClick={() => ref.current?.showModal()}>{button}</button>

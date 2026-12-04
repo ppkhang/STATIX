@@ -47,15 +47,19 @@
 
 /* account page */
 .facts { margin: 0; display: flex; flex-direction: column; }
-.row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 0; border-top: 1px solid rgba(11, 10, 15, .18); }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 10px 0; border-top: 1px solid rgba(11, 10, 15, .18); }
 .row:first-child { border-top: 0; padding-top: 0; }
 .row dt { color: var(--card-ink); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .row dd { margin: 0; overflow-wrap: anywhere; font: 900 16px/1.35 var(--font-main); }
-.row .act { font-size: 14px; }
+.row dd.dim { color: var(--card-ink); font-weight: 400; }
+/* what you can do, as a lavender tag: the one accent colour on the card marks the things to press */
+.row .act > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: var(--accent); border: 2px solid var(--bg); color: var(--bg); font: 900 12px/1 var(--font-main); letter-spacing: .1em; text-decoration: none; text-transform: uppercase; }
+.row .act > a:hover { background: var(--bg); color: var(--accent); }
 /* the badge goes under the email, so a long address keeps the whole row */
 .row.stack dd:nth-of-type(1) { overflow-wrap: break-word; word-break: break-all; }
 .row.stack .act { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
 .pill { display: inline-block; padding: 4px 10px; background: var(--bg); color: var(--accent); font: 900 11px/1.2 var(--font-main); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.pill.hi { background: var(--accent); color: var(--bg); border: 2px solid var(--bg); padding: 2px 8px; }
 .pill.off { background: none; color: var(--bg); border: 2px solid var(--bg); padding: 2px 8px; }
 @media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr) auto; } .row dt { grid-column: 1 / -1; } }
 .perks { border: 2px solid var(--bg); padding: 0 16px; }
@@ -64,7 +68,6 @@
 /* the countdown is drawn for a dark page, so it gets one inside the light card; the right and bottom room is for its shadow */
 .well { display: flex; flex-direction: column; gap: 14px; padding: 16px 28px 28px 16px; background: var(--bg); color: var(--ink); }
 .well p { max-width: none; }
-.row a { text-decoration: underline; text-underline-offset: 4px; }
 
 /* account: two columns on a wide screen, one when there is no room for two */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 64px; align-items: start; width: 100%; max-width: 1100px; margin-inline: auto; }
@@ -83,3 +86,15 @@
 .pane { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
 .pane .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .paneFoot { padding: 0 28px 20px; }
+
+/* account: shortcuts as tiles, the destructive one apart and quiet */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tiles a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; border: 2px solid var(--bg); font: 900 14px/1 var(--font-main); letter-spacing: .08em; text-transform: uppercase; transition: background-color .12s; }
+.tiles a:hover { background: var(--accent); }
+.tiles a:focus-visible, .row .act > a:focus-visible { outline: 3px solid var(--success); outline-offset: 2px; }
+.tiles i { font-style: normal; font-size: 18px; }
+.card .quiet { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: #A4123F; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.columns .body { gap: 22px; }
+/* the countdown panel's first line is the drop's state, the second says what the clock counts to */
+.well p:first-child { align-self: flex-start; padding: 4px 10px; background: var(--accent); color: var(--bg); font: 900 12px/1.2 var(--font-main); letter-spacing: .1em; text-transform: uppercase; }
+.well p:nth-child(2) { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
