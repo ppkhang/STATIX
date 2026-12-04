@@ -3,10 +3,10 @@
 // Run: npm run check:shop-orders
 // Makes its own drop (number 900_997, never the current one) and test accounts, and removes them after.
 import assert from "node:assert/strict";
-import { and, eq, inArray, isNull, like } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { db } from "../src/db";
 import { account, address, customerOrder, dropRun, edition, editionUnit, hold, orderLine, payment, refund, shopCheckout, tier, variant } from "../src/db/schema";
-import { getDrop } from "../src/lib/catalogue";
+import { getCatalog, getDrop } from "../src/lib/catalogue";
 import { activeHolds, holdUnit, releaseHold } from "../src/lib/holds";
 import { confirmPayment, startPayment } from "../src/lib/payments";
 import { cancelByNo, orderByKey, orderByNo, placeOrder } from "../src/lib/shop-orders";
@@ -20,6 +20,13 @@ async function cleanUp() {
   const [drop] = await db.select().from(dropRun).where(eq(dropRun.number, TEST_DROP));
   const people = (await db.select({ id: account.id }).from(account).where(like(account.email, `%${MAIL}`))).map((a) => a.id);
   if (people.length) {
+    // the seeded catalog's units that these accounts held or bought go back on sale (part 5 uses the real catalog)
+    await db.update(editionUnit).set({ status: "available", holdId: null, heldUntil: null })
+      .where(or(
+        inArray(editionUnit.holdId, db.select({ id: hold.id }).from(hold).where(inArray(hold.accountId, people))),
+        inArray(editionUnit.id, db.select({ id: orderLine.editionUnitId }).from(orderLine)
+          .innerJoin(customerOrder, eq(orderLine.orderId, customerOrder.id)).where(inArray(customerOrder.accountId, people))),
+      ));
     const orders = (await db.select({ id: customerOrder.id }).from(customerOrder).where(inArray(customerOrder.accountId, people))).map((o) => o.id);
     if (orders.length) {
       const pays = (await db.select({ id: payment.id }).from(payment).where(inArray(payment.orderId, orders))).map((p) => p.id);
@@ -280,8 +287,39 @@ async function main() {
   }
   ok("10 agents, one unit left, 3 rounds: exactly one checkout holds it and exactly one order names it");
 
+  // ---- part 5: the catalog (needs the seed: npm run db:seed) ----
+  process.env.CATALOG = "1";
+  const catalog = await getCatalog();
+  assert.ok(catalog && catalog.state === "public", "seed the catalog first: npm run db:seed");
+  const pad = catalog.editions.find((e) => e.slug === "static-pad")!;
+  const closedDrop = { ...(await snapshot()), state: "closed" as const };
+  const buyCatalog = async (who: string, ...ids: string[]) =>
+    createCheckout(who, "ucp", { items: ids.map((variant_id) => ({ variant_id, quantity: 1 })), region: "HCM" }, closedDrop, await getCatalog());
+  const [dee, eve] = [await make("dee"), await make("eve")];
+
+  const c = await buyCatalog(dee, pad.id);
+  assert.ok(c.ok, "a catalog item is bought on a day the drop is closed");
+  assert.equal(c.view.lines[0].unit_price, pad.priceVnd);
+  ok("a catalog item can be checked out while the drop is closed");
+
+  refused(await buyCatalog(dee, pad.id, ea.id), "INVALID_REQUEST");
+  refused(await buy(eve, ea.id, pad.id), "INVALID_REQUEST");
+  ok("catalog and drop items in one checkout are refused, from either side");
+  await releaseCheckout(dee, c.view.id);
+
+  // the cap is 5: five bought, the sixth refused
+  for (let i = 1; i <= 5; i++) {
+    const co = await buyCatalog(eve, pad.id);
+    assert.ok(co.ok, `purchase ${i} of 5`);
+    const order = await placed(eve, co.view.id, `cat-${i}`);
+    assert.ok(order.ok);
+    assert.equal((await confirmPayment(order.view.payment_url!.split("/").pop()!, order.view.total, "success")).result, "paid");
+  }
+  refused(await buyCatalog(eve, pad.id), "CAP_REACHED");
+  ok("the cap of 5 per person is enforced on a catalog item");
+
   await cleanUp();
-  console.log("check:shop-orders (parts 1 to 4) passed");
+  console.log("check:shop-orders (parts 1 to 5) passed");
 }
 
 main().then(() => process.exit(0), async (error) => {

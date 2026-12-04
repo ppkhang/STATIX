@@ -29,6 +29,21 @@ test("a closed drop has nothing available, and the description says where the dr
   assert.match(one.description, /Drop 001: not open yet\. Public opening 20\/12\/2026, 20:00 \(Vietnam time\)/);
 });
 
+test("the catalog's products come after the drop's, with their own description, and are open when the drop is closed", () => {
+  const catalog: DropSnapshot = { ...drop("public"), number: 0, name: "Catalog", editions: [
+    { id: "c1", slug: "static-pad", name: "Static Pad", colour: "Grey", size: 200, left: 200, priceVnd: 390_000 },
+    { id: "c2", slug: "static-tote", name: "Static Tote", colour: "Black", size: 200, left: 0, priceVnd: 450_000 },
+  ] };
+  const all = shopProducts(drop("closed"), catalog);
+  assert.deepEqual(all.map((p) => p.id), ["static-one", "wire", "static-pad", "static-tote"]);
+  assert.ok(all[0].variants.every((v) => !v.in_stock), "the closed drop sells nothing");
+  assert.deepEqual(all[2].variants, [{ id: "c1", name: "Grey", price: 390_000, available: 200, in_stock: true }]);
+  assert.match(all[2].description, /Catalog item, on sale any day/);
+  assert.doesNotMatch(all[2].description, /Numbered|Drop 001/);
+  assert.equal(all[3].variants[0].in_stock, false);
+  assert.equal(shopProducts(null, catalog).length, 2);
+});
+
 test("no drop means no products", () => assert.deepEqual(shopProducts(null), []));
 
 test("search needs every word, and an empty search lists everything", () => {

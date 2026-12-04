@@ -10,7 +10,12 @@ const SAYS = {
   scheduled: "not open yet", early_access: "open to invited members", public: "open", sold_out: "sold out", closed: "closed",
 } as const;
 
-export function shopProducts(drop: DropSnapshot | null) {
+/** The drop's products, then the catalog's (null when there is none, or CATALOG isn't on). */
+export function shopProducts(drop: DropSnapshot | null, catalog: DropSnapshot | null = null) {
+  return [...listProducts(drop, false), ...listProducts(catalog, true)];
+}
+
+function listProducts(drop: DropSnapshot | null, catalog: boolean) {
   if (!drop) return [];
   const opens = drop.publicAt ? ` Public opening ${formatDateTime(drop.publicAt)} (Vietnam time).` : "";
   return [...Map.groupBy(drop.editions, (e) => e.slug)].map(([slug, editions]) => {
@@ -19,7 +24,9 @@ export function shopProducts(drop: DropSnapshot | null) {
       id: slug,
       name: editions[0].name,
       // the agent only has this text to learn that stock on show may not be buyable yet
-      description: `${kind ? `${kind}. ` : ""}${drop.name}: ${SAYS[drop.state]}.${opens} Numbered units, VAT included.`,
+      description: catalog
+        ? `${kind ? `${kind}. ` : ""}Catalog item, on sale any day while stock lasts. Ships in about 3 days, VAT included.`
+        : `${kind ? `${kind}. ` : ""}${drop.name}: ${SAYS[drop.state]}.${opens} Numbered units, VAT included.`,
       variants: editions.map((e) => {
         // nothing can be bought before the opening, or after the close
         const open = drop.state === "early_access" || drop.state === "public";
