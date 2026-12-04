@@ -15,7 +15,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <div className={styles.page}>
       <HeaderSwitch />
-      <header className={styles.header}>
+      <header className={styles.header} data-site-header="">
         {/* Plain <a>: the landing script only runs on a full page load. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className={styles.logo} href="/" aria-label={t("home")} data-home="">STATIX</a>

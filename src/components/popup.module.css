@@ -1,0 +1,11 @@
+/* A modal in the card language: ink surface, accent shadow, a straight header joined to the body. */
+.open { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.dialog { width: min(100% - 32px, 460px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); box-shadow: 14px 14px 0 var(--accent); overflow: auto; font: 400 16px/1.4 var(--font-sub); letter-spacing: normal; }
+.dialog::backdrop { background: rgba(11, 10, 15, .72); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px 14px 24px; border-bottom: 3px solid var(--bg); }
+/* three classes: the account card's own heading rule would otherwise reach in, as the dialog sits inside it */
+.dialog .head h2:first-child { margin: 0; padding: 0; border: 0; color: var(--bg); font: 900 clamp(22px, 4vw, 28px)/1.1 var(--font-main); text-transform: uppercase; }
+.x { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--bg); background: none; color: var(--bg); font: 900 26px/1 var(--font-main); cursor: pointer; }
+.x:hover { background: var(--bg); color: var(--accent); }
+.body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.body p { max-width: none; color: var(--bg); }

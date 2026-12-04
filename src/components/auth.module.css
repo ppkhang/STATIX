@@ -84,3 +84,14 @@ p.notice.notice { color: var(--ink); border-left: 4px solid var(--accent); paddi
 .stage .surface .form .help { margin-top: calc(6px - clamp(6px, calc(4dvh - 18px), 16px)); }
 .stage .surface p.error:empty { margin-top: calc(clamp(6px, calc(4dvh - 18px), 16px) * -1); }
 .stage .surface .or { margin-block: clamp(0px, .9dvh, 8px); }
+
+/* the forms inside a light card (account page): the same look as .surface, without its padding */
+.inCard .form { max-width: none; }
+.inCard .form input { border-color: var(--bg); }
+.inCard .form input:focus { border: 4px solid var(--accent); outline: 2px solid var(--bg); outline-offset: 0; }
+.inCard .form button { background: var(--bg); color: var(--accent); box-shadow: none; }
+.inCard .form button:hover:enabled { background: var(--accent); color: var(--bg); }
+.inCard .form button:disabled { color: var(--muted); }
+.inCard .form button:focus-visible { outline-color: var(--bg); }
+.inCard p.error.error { max-width: none; color: var(--error); }
+.inCard p.notice.notice { max-width: none; color: var(--bg); border-left-color: var(--bg); }

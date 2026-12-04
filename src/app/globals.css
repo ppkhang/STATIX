@@ -362,6 +362,9 @@ button, input { font: inherit; }
 
 /* under the drop page's sticky bar, anything scrolled to or focused stops short of it */
 html:has([data-drop]) { scroll-padding-top: 96px; }
+/* the shared header sticks too, so the same trim there */
+html:has([data-site-header]) body { overflow-x: clip; }
+html:has([data-site-header]) { scroll-padding-top: 96px; }
 /* body's `hidden` makes it a scroll box of its own, which a sticky bar cannot stick in; `clip` trims without that */
 html:has([data-drop]) body { overflow-x: clip; }
 
