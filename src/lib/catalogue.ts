@@ -1,6 +1,7 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { dropRun, edition, editionUnit, product, variant } from "@/db/schema";
+import { catalogOn } from "./catalog-rules";
 import { currentDrop, dropStatus, type DropState } from "./drop-status";
 
 export type Edition = {
@@ -14,13 +15,22 @@ export type DropSnapshot = {
   editions: Edition[];
 };
 
-/** One drop with its live counts, or the current one (drop-status.ts) when no number is given. */
+/** One drop with its live counts, or the current one (drop-status.ts) when no number is given. Never the catalog. */
 export async function getDrop(number?: number): Promise<DropSnapshot | null> {
   const found = await db.select().from(dropRun)
-    .where(and(ne(dropRun.state, "draft"), number === undefined ? undefined : eq(dropRun.number, number)));
+    .where(and(ne(dropRun.state, "draft"), eq(dropRun.kind, "drop"), number === undefined ? undefined : eq(dropRun.number, number)));
   const drop = number === undefined ? currentDrop(found, new Date()) : found[0];
-  if (!drop) return null;
+  return drop ? snapshot(drop) : null;
+}
 
+/** The always-open catalog with its live counts; null unless CATALOG=1 (K7) or when it isn't seeded. */
+export async function getCatalog(): Promise<DropSnapshot | null> {
+  if (!catalogOn()) return null;
+  const [drop] = await db.select().from(dropRun).where(and(ne(dropRun.state, "draft"), eq(dropRun.kind, "catalog")));
+  return drop ? snapshot(drop) : null;
+}
+
+async function snapshot(drop: typeof dropRun.$inferSelect): Promise<DropSnapshot | null> {
   const editions = await db.select({
     id: edition.id, slug: product.slug, name: product.name,
     colour: variant.colour, size: edition.size, priceVnd: edition.priceVnd,
@@ -54,23 +64,29 @@ const shared = new Map<number | undefined, { until: number; drop: Promise<DropSn
  * buying reads the database itself. The clock is read fresh, since browsers set theirs by it.
  * shortcut: per server process, so each instance counts once a second.
  */
-export async function polledDrop(number?: number): Promise<DropSnapshot | null> {
-  let held = shared.get(number);
+export const polledDrop = (number?: number) => polledShared(number, () => getDrop(number));
+
+// key 0 is the catalog: getDrop never gets a 0 (parseDropNumber), so it can't clash
+async function polledShared(key: number | undefined, get: () => Promise<DropSnapshot | null>): Promise<DropSnapshot | null> {
+  let held = shared.get(key);
   if (!held || held.until <= Date.now()) {
-    const made = { until: Date.now() + SHARED_MS, drop: getDrop(number) };
-    shared.set(number, (held = made));
+    const made = { until: Date.now() + SHARED_MS, drop: get() };
+    shared.set(key, (held = made));
     // nothing found, or the query failed: don't keep it
-    const forget = () => { if (shared.get(number) === made) shared.delete(number); };
+    const forget = () => { if (shared.get(key) === made) shared.delete(key); };
     made.drop.then((found) => { if (!found) forget(); }, forget);
   }
   const drop = await held.drop;
   // an opening or the close has passed since this was counted: its state is out of date, so count again
   if (drop?.nextAt && Date.parse(drop.nextAt) <= Date.now()) {
-    if (shared.get(number) === held) shared.delete(number);
-    return polledDrop(number);
+    if (shared.get(key) === held) shared.delete(key);
+    return polledShared(key, get);
   }
   return drop && { ...drop, serverNow: new Date().toISOString() };
 }
+
+/** getCatalog() shared the same way as polledDrop(). */
+export const polledCatalog = () => polledShared(0, getCatalog);
 
 /** "001" -> 1; anything that is not a small positive number -> null. */
 export const parseDropNumber = (raw: string) => (/^\d{1,6}$/.test(raw) && Number(raw) > 0 ? Number(raw) : null);

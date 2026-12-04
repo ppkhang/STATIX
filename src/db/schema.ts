@@ -123,7 +123,11 @@ export const dropRun = pgTable("drop_run", {
   earlyAccessAt: ts("early_access_at"),
   publicAt: ts("public_at"),
   closeAt: ts("close_at"),
-});
+  kind: text("kind").notNull().default("drop"), // drop | catalog: the catalog is always open and never the current drop
+}, (t) => [
+  check("drop_run_kind", sql`${t.kind} in ('drop', 'catalog')`),
+  uniqueIndex("drop_run_one_catalog").on(t.kind).where(sql`${t.kind} = 'catalog'`),
+]);
 
 export const edition = pgTable("edition", {
   id: id(),
