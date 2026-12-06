@@ -9,7 +9,7 @@ import WaitlistSignup from "./WaitlistSignup";
 import styles from "./catalogue.module.css";
 
 /** "Buy now" for one edition. The server decides everything; this only shows what it answered. */
-export default function BuyButton({ editionId, label, minutes }: { editionId: string; label: string; minutes: number }) {
+export default function BuyButton({ editionId, label, minutes, ariaLabel }: { editionId: string; label: string; minutes: number; ariaLabel?: string }) {
   const t = useTranslations("buy");
   const from = usePathname();
   const [state, run, pending] = useActionState<BuyState, FormData>(buy, {});
@@ -18,7 +18,7 @@ export default function BuyButton({ editionId, label, minutes }: { editionId: st
       <form action={run}>
         <input type="hidden" name="edition" value={editionId} />
         <input type="hidden" name="from" value={from} />
-        <button type="submit" className={styles.cta} disabled={pending}>{pending ? t("holding") : label}</button>
+        <button type="submit" className={styles.cta} aria-label={ariaLabel} disabled={pending}>{pending ? t("holding") : label}</button>
       </form>
       {/* said once, with the way out of it where there is one */}
       <p role="alert" className={styles.refusal}>
