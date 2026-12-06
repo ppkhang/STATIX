@@ -635,15 +635,14 @@
   const HEADER = 93; // that header's height
 
   /** The next page's header, as shell.module.css lays it out, for a visitor who is not signed in. */
-  function headerBar(path) {
+  function headerBar(path, who) {
     const bar = make('div', '');
     bar.setAttribute('data-wipe-bar', '');
     bar.setAttribute('aria-hidden', 'true');
     const side = 'max(clamp(20px, 4vw, 56px), calc(50vw - 720px))';
     // as the real header is: one Shop button when the catalog is on (the landing only has a Shop link then), else a Drop link;
     // Account instead of Log in when signed in
-    const shop = document.querySelector('a[href="/shop"]');
-    const you = document.querySelector('a[href="/account"]') ? '/account' : '/login';
+    const { shop, you } = who;
     const places = ['/drop/001', '/shop'];
     for (const [href, at] of [[shop ? '/shop' : '/drop/001', 'left'], [you, 'right']]) {
       const link = make('span', '', href === '/shop' ? 'Shop' : PAGES[href]);
@@ -656,6 +655,9 @@
     }
     return bar;
   }
+
+  /** What the landing's own links say about the visitor (signed in, catalog on), kept for the arriving page, whose header isn't in the document yet. */
+  const whoIsHere = () => ({ shop: !!document.querySelector('a[href="/shop"]'), you: document.querySelector('a[href="/account"]') ? '/account' : '/login' });
 
   const headerLogo = () => {
     const logo = make('div', '', 'STATIX');
@@ -736,7 +738,7 @@
     const size = parseFloat(getComputedStyle(home).fontSize);
     const padding = parseFloat(getComputedStyle(home).paddingLeft);
     root.append(sheet);
-    const bar = headerBar(url.pathname);
+    const bar = headerBar(url.pathname, whoIsHere());
     const edge = make('div', '');
     edge.setAttribute('data-wipe-edge', '');
     const logo = headerLogo();
@@ -760,15 +762,15 @@
     ridden.push(faded);
     await faded.finished.catch(() => {});
     await wait(HOLD_OUT);
-    try { sessionStorage.setItem(UP_KEY, JSON.stringify({ path: url.pathname, left: Date.now() })); } catch { /* storage blocked: the page just opens */ }
+    try { sessionStorage.setItem(UP_KEY, JSON.stringify({ path: url.pathname, left: Date.now(), who: whoIsHere() })); } catch { /* storage blocked: the page just opens */ }
     location.assign(url);
   }
 
   /** On the next page: header and cover are up from the first paint; once it is ready its own header takes over. */
-  function arriveUp(path) {
+  function arriveUp(path, who) {
     const arrived = Date.now();
     const sheet = make('style', '', WIPE_CSS);
-    const bar = headerBar(path);
+    const bar = headerBar(path, who);
     const logo = headerLogo();
     const cover = staticCover();
     root.append(sheet, cover.element, bar, logo); // outside <body>, which doesn't exist yet
@@ -1065,7 +1067,7 @@
     up = JSON.parse(sessionStorage.getItem(UP_KEY));
     sessionStorage.removeItem(UP_KEY);
   } catch { /* nothing to finish */ }
-  if (up && up.path === location.pathname && Date.now() - up.left < 8000 && !calm() && matchMedia(WIDE).matches) return arriveUp(up.path);
+  if (up && up.path === location.pathname && Date.now() - up.left < 8000 && !calm() && matchMedia(WIDE).matches) return arriveUp(up.path, up.who || { shop: false, you: '/login' });
 
   let flight = null;
   try {
