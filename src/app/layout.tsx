@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
 import ArtFlightScript from "@/components/ArtFlightScript";
 import ConsentBanner from "@/components/ConsentBanner";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NextIntlClientProvider>
           {children}
           <ConsentBanner />
+          <Script src="/inertia.js" strategy="afterInteractive" />
         </NextIntlClientProvider>
       </body>
     </html>
