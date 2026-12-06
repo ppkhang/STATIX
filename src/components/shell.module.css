@@ -92,8 +92,12 @@
 .menuButton { background: none; border: 0; padding: 0; min-height: 44px; color: var(--muted); font: inherit; letter-spacing: inherit; text-transform: uppercase; cursor: pointer; }
 .menuButton:hover, .menuButton[aria-expanded="true"], .menuButton[aria-current] { color: var(--accent); }
 .menuButton[aria-current] { font-weight: 900; }
-.menuPanel { position: absolute; right: 0; top: 100%; z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px 16px; background: var(--bg); border: 1px solid var(--rule); box-shadow: 6px 6px 0 var(--accent); }
-.menuPanel :is(a, button) { justify-content: flex-start; text-align: left; width: 100%; }
+.menuPanel { position: absolute; top: 100%; z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px 0; background: var(--ink); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--accent); }
+.menuPanel[data-side="right"] { right: 0; }
+.menuPanel[data-side="left"] { left: 0; transform-origin: 0 0; }
+/* the light surface of the log in console, so it stands off the dark page; .links a would make the links grey on it */
+.menuPanel :is(a, button), .links .menuPanel a { justify-content: flex-start; text-align: left; width: 100%; padding-inline: 16px; color: #0B0A0F; font-weight: 900; }
+.menuPanel :is(a, button):is(:hover, :focus-visible), .links .menuPanel a:hover { background: var(--accent); color: #0B0A0F; }
 /* pops out like the toast (toast.module.css): grows from its button with a squash and a lean, the hard shadow lands a beat
    later, the words slide in. HeaderMenu sets data-leaving for the exit and unmounts after LEAVE_MS */
 .menuPanel { transform-origin: 100% 0; animation: menu-pop .42s cubic-bezier(.2, 1.25, .35, 1) both, menu-cast .26s .2s cubic-bezier(.2, 1.5, .4, 1) both; }
