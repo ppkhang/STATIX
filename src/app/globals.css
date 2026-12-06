@@ -995,3 +995,9 @@ html.paused .lineup .panel, html.paused .lineup .panel-photo { transition: none;
 .signup .consent-line { display: flex; align-items: flex-start; gap: 10px; font: 400 13px/1.45 var(--font-sub); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .signup .consent-line input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: #0B0A0F; }
 .signup .consent-line a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* while a page change is playing (the static, the wipes, the skeleton, the product flight; art-flight.js puts these up) the frosted header
+   goes solid black, so the changing picture behind it doesn't show through and look broken. It fades back when they are gone. */
+html:has([data-skeleton], [data-wipe-cover], [data-wipe-bar], [data-wipe-edge], [data-art-layer], [data-art-landing]) [data-site-header] {
+  background-color: var(--bg); -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1);
+}
