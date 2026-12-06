@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { currentAccount } from "@/auth";
 import { catalogOn } from "@/lib/catalog-rules";
-import { logout } from "@/lib/auth-actions";
+import LogoutForm from "@/components/LogoutForm";
 import HeaderMenu from "@/components/HeaderMenu";
 import Link from "next/link";
 import NavLink from "@/components/NavLink";
@@ -38,7 +38,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             {me ? (
               <HeaderMenu label={t("account")} within={["/account"]}>
                 <Link href="/account">{t("myAccount")}</Link>
-                <form action={logout}><button type="submit" className={authStyles.signOut}>{t("signOut")}</button></form>
+                <LogoutForm className={authStyles.signOut}>{t("signOut")}</LogoutForm>
               </HeaderMenu>
             ) : (
               <NavLink href="/login" within={["/register", "/verify", "/reset"]}>{t("signIn")}</NavLink>
