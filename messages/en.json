@@ -88,6 +88,26 @@
     "zone": "Times are Vietnam time.",
     "buyNow": "Buy now"
   },
+  "catalogProduct": {
+    "inStock": "In stock",
+    "low": "Only {left, number} left",
+    "soldOut": "Sold out",
+    "vat": "VAT included",
+    "delivery": "Ships in about 3 days · Standard delivery",
+    "separate": "Need it with a drop item? Buy them separately: a drop item and a catalog item can't share one checkout.",
+    "details": "Details",
+    "overview": "Overview",
+    "highlights": "Highlights",
+    "inBox": "In the box",
+    "specs": "Specs",
+    "shipping": "Shipping and returns",
+    "shippingBody": "Standard delivery, about 3 days.",
+    "returns": "Returns and warranty",
+    "photoSoon": "Photo coming soon",
+    "photoAlt": "{name}, photo",
+    "back": "All products",
+    "colour": "Colour"
+  },
   "product": {
     "colour": "Colour",
     "vat": "VAT included. It is itemised on your invoice.",
