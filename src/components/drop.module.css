@@ -109,3 +109,31 @@
   .go { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .row::before, .shot img, .name a, .go, .act > button, .act > form > button { transition: none; } }
+
+/* ---- Drop 001 only (data-limited): a numbered, limited run should feel louder than the always-open catalog, which keeps the
+   quiet ledger above. Same pieces, turned up: cards with the site's hard shadow, a bigger name, price and Buy. Static,
+   because this page has no pause control. ---- */
+.page[data-limited] .badge { padding: 8px 14px 8px 12px; background: var(--accent); color: #0B0A0F; box-shadow: 4px 4px 0 var(--ink); }
+.page[data-limited] .badge::before { background: #0B0A0F; }
+.page[data-limited] p.badge { color: #0B0A0F; }
+.page[data-limited] .title { text-shadow: .035em .035em 0 var(--accent); }
+.page[data-limited] .act > button, .page[data-limited] .act > form > button { min-height: 64px; padding: 0 48px; font-size: 18px; box-shadow: 8px 8px 0 var(--accent); }
+.page[data-limited] .act > button:hover, .page[data-limited] .act > form > button:hover:enabled { box-shadow: 11px 11px 0 var(--accent); }
+.page[data-limited] .clock > div > div > span:first-child { text-shadow: 3px 3px 0 var(--shade); }
+
+.page[data-limited] .heading { padding-bottom: 16px; border-bottom: 6px solid var(--accent); font-size: 18px; letter-spacing: .26em; }
+.page[data-limited] .rows { display: flex; flex-direction: column; gap: 28px; padding-top: 32px; }
+.page[data-limited] .row { padding: 22px 28px; border: 2px solid var(--ink); background: var(--bg); box-shadow: 10px 10px 0 var(--accent); transition: translate .15s, box-shadow .15s; }
+.page[data-limited] .row:hover, .page[data-limited] .row:focus-within { translate: -3px -3px; box-shadow: 14px 14px 0 var(--accent); }
+.page[data-limited] .row::before { display: none; }
+.page[data-limited] .shot { outline: 2px solid var(--ink); outline-offset: 4px; }
+.page[data-limited] .name { font-size: clamp(26px, 3vw, 44px); }
+.page[data-limited] .meta { color: var(--accent); font-weight: 900; letter-spacing: .08em; }
+.page[data-limited] .price { color: var(--accent); font-size: clamp(24px, 2.4vw, 32px); }
+.page[data-limited] .stock { color: var(--ink); }
+.page[data-limited] .stock :global(.stock-bar) { height: 14px; }
+.page[data-limited] .buy > button, .page[data-limited] .buy > form > button { min-height: 52px; padding: 0 28px; font-size: 15px; box-shadow: 5px 5px 0 var(--ink); }
+.page[data-limited] .buy > button:hover, .page[data-limited] .buy > form > button:hover:enabled { box-shadow: 7px 7px 0 var(--ink); }
+.page[data-limited] .gone { box-shadow: 10px 10px 0 var(--border); border-color: var(--dim); }
+@media (max-width: 620px) { .page[data-limited] .row { padding: 18px 16px; box-shadow: 6px 6px 0 var(--accent); } .page[data-limited] .rows { gap: 22px; } }
+@media (prefers-reduced-motion: reduce) { .page[data-limited] .row { transition: none; } }
