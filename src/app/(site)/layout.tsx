@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { currentAccount } from "@/auth";
 import { catalogOn } from "@/lib/catalog-rules";
 import { logout } from "@/lib/auth-actions";
@@ -43,11 +42,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <main className={styles.main}>{children}</main>
 
       <footer className={styles.footer}>
-        {/* data-not-on-entry: log in, sign up and the drop page leave these out (shell.module.css) */}
-        <span className={styles.logo} data-not-on-entry="">STATIX</span>
+        {/* the shop's footer is the default for every page: policies and copyright only. Header is sticky in shell.module.css */}
         <nav className={styles.links} aria-label={t("footerNav")}>
-          <Link href="/drop/001" data-not-on-entry="">{t("drop")}</Link>
-          {catalogOn() && <Link href="/shop" data-not-on-entry="">{t("shop")}</Link>}
           {/* the policies are only down here, so this is where they show you're on them */}
           <NavLink href="/terms">{t("terms")}</NavLink>
           <NavLink href="/returns">{t("returns")}</NavLink>

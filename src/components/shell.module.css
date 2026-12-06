@@ -42,12 +42,6 @@
 /* phones: the buttons get their own row and split it */
 @media (max-width: 599px) { .consentActions, .consentActions .btn { flex: 1 1 100%; } .consentActions .btn { flex-basis: 0; min-width: 0; } }
 
-/* log in, sign up, the drop page and the account pages keep a quieter footer */
-.page:has([data-entry], [data-drop], [data-quiet]) .footer [data-not-on-entry] { display: none; }
-
-/* the drop page's bar stays with you down the list */
-.page:has([data-drop]) .header { position: sticky; top: 0; z-index: 20; background: var(--bg); }
-
 /* log in and sign up: the card sits in the middle of the room between bar and footer. The padding above the stage
    matches the link and gap under the card, so it is the card that is centred */
 /* one window tall, so the page itself never scrolls. If the window is too small even for the tight sizes,
