@@ -109,3 +109,6 @@
 @keyframes menu-cast { from { box-shadow: 0 0 0 var(--accent); } }
 @keyframes menu-words { from { opacity: 0; translate: 10px 0; } }
 @media (prefers-reduced-motion: reduce) { .menuPanel, .menuPanel > * { animation: none; } }
+
+/* a page with a sticky column (the catalog product page): `hidden` makes .main the thing sticky measures against; `clip` clips the same and doesn't */
+.main:has([data-sticky-page]) { overflow: clip; }

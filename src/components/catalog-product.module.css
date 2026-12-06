@@ -1,5 +1,5 @@
 /* A catalog item's page (docs/CATALOG_LAYOUT.md): flat and square, black, a ruled "Details" table. The drop's product page is unchanged. */
-.page { padding: 40px var(--pad, clamp(20px, 4vw, 56px)) 96px; max-width: 1440px; margin-inline: auto; width: 100%; }
+.page { padding: 0 var(--pad, clamp(20px, 4vw, 56px)) 96px; max-width: 1440px; margin-inline: auto; width: 100%; }
 .page p { margin: 0; max-width: none; }
 .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
 .back:hover { color: var(--accent); }
@@ -12,7 +12,8 @@
 
 /* the buy column stays in view while the details scroll (the header is 93px) */
 .buy { position: sticky; top: 117px; display: flex; flex-direction: column; gap: 14px; }
-.name { margin: 0; font: 900 clamp(32px, 4vw, 56px)/1 var(--font-main); text-transform: uppercase; }
+/* .buy .name outranks the shell's `.main h1`, on phones too */
+.buy .name { margin: 0; font: 900 clamp(32px, 4vw, 56px)/1 var(--font-main); text-transform: uppercase; }
 .priceLine { display: flex; flex-direction: column; gap: 4px; }
 .price { font: 900 28px/1.1 var(--font-main); font-variant-numeric: tabular-nums; }
 .vat { color: var(--muted); font-size: 13px; }
@@ -43,7 +44,7 @@
   .cols { grid-template-columns: 1fr; }
   .buy { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; top: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px;
     padding: 12px var(--pad, 20px) calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--rule); }
-  .name { font-size: 18px; grid-column: 1; }
+  .buy .name { font-size: 18px; grid-column: 1; }
   .priceLine { grid-column: 1; flex-direction: row; align-items: baseline; gap: 10px; }
   .price { font-size: 18px; }
   .colour, .extra { display: none; }

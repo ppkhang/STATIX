@@ -38,7 +38,7 @@ export default function CatalogProduct({ initial, slug, image, content }: Props)
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-sticky-page="">
       <Link className={styles.back} href="/shop">← {t("back")}</Link>
       <div className={styles.cols}>
         <div className={styles.gallery}>
