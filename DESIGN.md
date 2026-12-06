@@ -225,6 +225,7 @@ The resting chip reads the surface behind it: light chip with a lavender shadow 
 | Drop page to a product | a skeleton of the product page (over its two bands and halftone) from the click until the page, model and bar art are in: at least .42s, at most about 6s |
 | Reload or direct visit of a product page | the same skeleton by default, from the first frame, for at least .8s and until the model and bar art are in (at most about 6s). Detecting only slow loads was tried and dropped: on a good connection it never showed. None under reduced motion |
 | Swatch select | transform transition .15s |
+| Landing scroll inertia (mouse wheel) | the wheel moves a target and the page eases toward it, so it glides to a stop instead of stepping: exponential ease, 120ms time constant (`EASE_MS` in `public/landing.js`; bigger is a longer glide). Landing only. Touch, keys, anchor links and the scrollbar stay native and cancel a glide in progress. Off under reduced motion or paused motion, with ctrl (zoom), and over the 3D viewer and form fields. Wanted: Khang likes this feel, keep it on the landing and tune by feel, not by numbers |
 
 Hero letters each get their own tilt (-8, 5, -4, 9, -6, 5deg), vertical nudge (0, 14, 0, -6, 12, 0px), and fill, in this order: ink, accent, outlined ink, ink, accent, outlined accent (outline = 5px inset shadow).
 
