@@ -13,8 +13,7 @@
 
 <div class="page">
   <main>
-    <section class="hero" id="top">
-      <header class="nav-shell">
+    <header class="nav-shell">
         <span class="nav-logo" aria-hidden="true">STATIX</span>
         <nav class="nav-links" aria-label="Primary">
           <a class="nav-link" href="#lineup">Lineup</a>
@@ -25,6 +24,23 @@
         </nav>
       </header>
 
+    <section class="inside" id="inside" aria-labelledby="inside-title">
+      <div class="inside-frame">
+        <img class="inside-photo" src="/assets/wide_hero.webp" srcset="/assets/wide_hero-900.webp 900w, /assets/wide_hero.webp 1672w" sizes="100vw" width="1672" height="941" loading="lazy" decoding="async" alt="Inside the STATIX Speaker: a clear acrylic edge, the green circuit board with two lavender lights, and the driver">
+        <div class="inside-copy">
+          <p class="inside-kicker">Inside / No. 002 Speaker</p>
+          <h2 id="inside-title">See right through it.</h2>
+          <p class="inside-line">Clear shells, the board on show. Nothing to hide.</p>
+        </div>
+        <ul class="inside-marks" aria-hidden="true">
+          <li data-side="left" style="--x: 39%; --y: 82%; --n: 0"><span>(1) Clear acrylic shell</span></li>
+          <li style="--x: 66%; --y: 36%; --n: 1"><span>(2) Lavender light</span></li>
+          <li style="--x: 77%; --y: 52%; --n: 2"><span>(3) Board on show</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="hero" id="top">
       <div class="hero-deco" aria-hidden="true">
         <div class="wedge"></div>
         <div class="slash"></div>
@@ -101,22 +117,6 @@
       </div>
     </div>
 
-    <section class="inside" id="inside" aria-labelledby="inside-title">
-      <div class="inside-frame">
-        <img class="inside-photo" src="/assets/wide_hero.webp" srcset="/assets/wide_hero-900.webp 900w, /assets/wide_hero.webp 1672w" sizes="100vw" width="1672" height="941" loading="lazy" decoding="async" alt="Inside the STATIX Speaker: a clear acrylic edge, the green circuit board with two lavender lights, and the driver">
-        <div class="inside-copy">
-          <p class="inside-kicker">Inside / No. 002 Speaker</p>
-          <h2 id="inside-title">See right through it.</h2>
-          <p class="inside-line">Clear shells, the board on show. Nothing to hide.</p>
-        </div>
-        <ul class="inside-marks" aria-hidden="true">
-          <li data-side="left" style="--x: 39%; --y: 82%; --n: 0"><span>(1) Clear acrylic shell</span></li>
-          <li style="--x: 66%; --y: 36%; --n: 1"><span>(2) Lavender light</span></li>
-          <li style="--x: 77%; --y: 52%; --n: 2"><span>(3) Board on show</span></li>
-        </ul>
-      </div>
-    </section>
-
     <section class="section lineup" id="lineup">
       <div class="section-head">
         <h2 class="slab title--lineup">Lineup</h2>
@@ -137,6 +137,32 @@
         <a class="panel panel--wire" href="/p/wire">
           <div class="panel-shot"><div class="panel-blank" aria-hidden="true">Wire</div><div class="panel-back" data-word="Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / Wire / No. 004 / " aria-hidden="true"><i></i><b></b></div></div>
           <h3>Wire</h3><span class="panel-no"><span class="sr-only">Number </span>004</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section desk" id="desk" aria-labelledby="desk-title">
+      <div class="section-head">
+        <h2 class="slab title--desk" id="desk-title">One desk.</h2>
+        <p class="desk-line">Four products. One system.</p>
+      </div>
+      <div class="desk-map">
+        <a class="desk-piece desk-signal" href="/p/signal">
+          <span class="desk-art"><img src="/assets/amp_art.webp" width="1344" height="768" loading="lazy" decoding="async" alt="Signal, the desktop DAC and amp"></span>
+          <span class="desk-cap">Signal / DAC + amp</span>
+        </a>
+        <div class="desk-wire">
+          <svg class="desk-run desk-run--across" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5 H100" pathLength="1" /></svg>
+          <svg class="desk-run desk-run--down" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0 V100" pathLength="1" /></svg>
+          <a class="desk-wirelink" href="/p/wire">Wire / the link</a>
+        </div>
+        <a class="desk-piece desk-one" href="/p/static-one">
+          <span class="desk-art"><img src="/assets/speaker_art.webp" width="1344" height="768" loading="lazy" decoding="async" alt="Static One, the desk speaker"></span>
+          <span class="desk-cap">Static One / desk speaker</span>
+        </a>
+        <a class="desk-piece desk-stand" href="/p/stand">
+          <span class="desk-art"><img src="/assets/stand_art.webp" width="1344" height="768" loading="lazy" decoding="async" alt="Stand, in violet acrylic"></span>
+          <span class="desk-cap">Stand / violet, on purpose</span>
         </a>
       </div>
     </section>
