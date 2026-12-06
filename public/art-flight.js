@@ -884,9 +884,9 @@
   const pageUnder = () => Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
 
   /** Puts the outline up under the header. `remove` takes all of it away. */
-  function outline(name) {
-    const sheet = make('style', '', SKELETON_CSS);
-    const shell = skeleton(pageUnder());
+  function outline(name, shape = skeleton) {
+    const sheet = make('style', '', SKELETON_CSS + CATALOG_SKELETON_CSS);
+    const shell = shape(pageUnder());
     // said aloud once; the outline itself is hidden from screen readers
     const said = make('p', '', 'Loading ' + name);
     said.setAttribute('role', 'status');
@@ -968,6 +968,58 @@
     done();
   }
 
+  // ---- from the shop to a catalog item: a quick outline of its page (picture, then name, price and Buy) while it loads ----
+  const CATALOG_SKELETON_CSS = `
+    .skc { flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: clamp(24px, 4vw, 64px); align-items: start; /* the page's own insets: the shell's side space plus the page's, and the back link's row above the picture */ padding: 116px calc(max(clamp(20px, 4vw, 56px), calc(50% - 600px)) + clamp(20px, 4vw, 56px)) 0; }
+    .skc-well { aspect-ratio: 1; max-height: calc(100svh - 93px - 96px); }
+    .skc-buy { display: flex; flex-direction: column; gap: 14px; }
+    .skc-buy i { display: block; }
+    @media (max-width: 899px) { .skc { grid-template-columns: 1fr; gap: 20px; } .skc-well { max-height: none; width: 100%; } .skc-buy { display: none; } }
+  `;
+  function catalogSkeleton(top) {
+    const shell = make('div', '');
+    shell.setAttribute('data-skeleton', '');
+    shell.setAttribute('aria-hidden', 'true');
+    shell.style.top = top + 'px';
+    const page = make('div', 'skc');
+    const buy = make('div', 'skc-buy');
+    // name, price, colour, stock, button, delivery line
+    for (const height of ['clamp(44px, 7svh, 64px)', '34px', '22px', '18px', '56px', '16px']) {
+      const part = make('i', 'sk');
+      part.style.height = height;
+      buy.append(part);
+    }
+    page.append(make('div', 'sk skc-well'), buy);
+    shell.append(page);
+    return shell;
+  }
+
+  async function catalogTo(url, name) {
+    const slug = url.pathname.split('/').pop();
+    const page = () => document.querySelector('[data-catalog-product="' + CSS_ESCAPE(slug) + '"]');
+    let backed = false; // the Back button gives up on the trip
+    let held = null;
+    const done = () => { removeEventListener('popstate', back); held?.remove(); };
+    function back() { backed = true; done(); }
+    addEventListener('popstate', back);
+
+    held = outline(name, catalogSkeleton);
+    const started = Date.now();
+    await held.shell.animate({ opacity: [0, 1] }, { duration: 140, easing: 'ease-out', fill: 'backwards' }).finished.catch(() => {});
+    if (backed) return;
+    window.statixGo(url.pathname + url.search);
+    while (!page() && !backed && Date.now() - started < 8000) await wait(30);
+    if (backed) return;
+    if (!page()) return location.assign(url); // took too long: load it the ordinary way
+    scrollTo({ top: 0, behavior: 'instant' });
+    held.shell.style.top = pageUnder() + 'px';
+    await Promise.race([Promise.all([...page().querySelectorAll('img')].map((image) => image.decode().catch(() => {}))), wait(SKELETON_PATIENCE)]);
+    await wait(Math.max(0, 300 - (Date.now() - started))); // quick: no reason to hold it
+    if (backed) return;
+    await held.fadeOut();
+    done();
+  }
+
   // ---- leaving ----
   let leaving = false;
   async function takeOff(card, image) {
@@ -1005,11 +1057,17 @@
       ? event.target.closest?.('header nav a[href="/drop/001"], header nav a[href="/shop"], header nav a[href="/login"], header nav a[href="/account"]') : null;
     const across = top && top.pathname !== location.pathname ? top : null;
     const row = location.pathname.startsWith('/drop/') && window.statixGo ? event.target.closest?.('main a[href^="/p/"]') : null;
-    const card = onward || across || row || event.target.closest?.('a[data-art-fly], a[data-switch], a[data-home]');
+    const tile = location.pathname === '/shop' && window.statixGo ? event.target.closest?.('main a[href^="/p/"]') : null;
+    const card = onward || across || row || tile || event.target.closest?.('a[data-art-fly], a[data-switch], a[data-home]');
     if (!card || calm() || root.classList.contains('paused') || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (onward) {
       event.preventDefault();
       if (!leaving) { leaving = true; wipeUp(new URL(onward.href)); }
+      return;
+    }
+    if (tile) {
+      event.preventDefault(); // also stops Next's link: the page changes once the outline is up
+      if (!leaving) { leaving = true; catalogTo(new URL(tile.href), tile.textContent.trim() || 'the product').finally(() => { leaving = false; }); }
       return;
     }
     if (row) {
