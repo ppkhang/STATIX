@@ -713,34 +713,3 @@ async function send(value) {
   success.focus();
   formStatus.textContent = 'Check your inbox to confirm.';
 }
-
-// ---- inertia: the wheel pushes the page, which glides to a stop instead of stepping ----
-// Wheel only: touch keeps the phone's own momentum, and keys, anchors and the scrollbar stay native (they cancel a glide in progress).
-// shortcut: a trackpad has its own momentum, so it gets both; if that feels floaty, skip events with a small deltaY. Off when motion is paused or reduced.
-{
-  const EASE_MS = 120; // bigger = longer glide
-  let target = scrollY, y = scrollY, last = 0, running = false, ours = -1;
-  const stop = () => { running = false; };
-  const max = () => document.documentElement.scrollHeight - innerHeight;
-  function step(now) {
-    if (!running) return;
-    const dt = Math.min(now - last, 50);
-    last = now;
-    y += (target - y) * (1 - Math.exp(-dt / EASE_MS));
-    if (Math.abs(target - y) < .4) { y = target; running = false; }
-    ours = Math.round(y);
-    scrollTo({ top: y, behavior: 'instant' });
-    if (running) requestAnimationFrame(step);
-  }
-  addEventListener('wheel', event => {
-    if (event.ctrlKey || event.defaultPrevented || still() || !matchMedia('(pointer: fine)').matches) return;
-    if (event.target.closest?.('model-viewer, textarea, input, select')) return;
-    event.preventDefault();
-    if (!running) { y = target = scrollY; last = performance.now(); running = true; requestAnimationFrame(step); }
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
-    target = Math.max(0, Math.min(max(), target + event.deltaY * unit));
-  }, { passive: false });
-  // anything else that moves the page (an anchor, a key, the scrollbar) takes over from the glide
-  addEventListener('scroll', () => { if (running && Math.abs(scrollY - ours) > 2) stop(); if (!running) y = target = scrollY; }, { passive: true });
-  for (const type of ['keydown', 'pointerdown']) addEventListener(type, stop, { capture: true });
-}
