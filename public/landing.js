@@ -713,3 +713,31 @@ async function send(value) {
   success.focus();
   formStatus.textContent = 'Check your inbox to confirm.';
 }
+
+// the stamp in "How a drop works" slams down once, when the section first comes into view
+{
+  const how = document.querySelector('.how');
+  if (how && 'IntersectionObserver' in window) {
+    const look = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { how.classList.add('is-in'); look.disconnect(); }
+    }, { threshold: .35 });
+    look.observe(how);
+  } else how?.classList.add('is-in');
+}
+
+// Inside: the pointers draw in once when the section is first seen, and their words (and the kicker) decode like the titles
+{
+  const inside = document.querySelector('.inside');
+  const show = () => {
+    inside.classList.add('is-in');
+    if (still()) return;
+    setTimeout(() => tuneIn(inside.querySelector('.inside-kicker')), 150);
+    inside.querySelectorAll('.inside-marks li').forEach((mark, i) => setTimeout(() => tuneIn(mark.querySelector('span')), 350 * i + 500 + 100));
+  };
+  if (inside && 'IntersectionObserver' in window) {
+    const look = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { look.disconnect(); show(); }
+    }, { threshold: .4 });
+    look.observe(inside);
+  } else if (inside) inside.classList.add('is-in');
+}

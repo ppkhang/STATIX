@@ -1001,3 +1001,81 @@ html.paused .lineup .panel, html.paused .lineup .panel-photo { transition: none;
 html:has([data-skeleton], [data-wipe-cover], [data-wipe-bar], [data-wipe-edge], [data-art-layer], [data-art-landing]) [data-site-header] {
   background-color: var(--bg); -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1);
 }
+/* ---- Inside: a full-bleed macro photo with the words in its dark left third (docs/LANDING_BRIEF.md) ---- */
+.inside { position: relative; background: var(--bg); }
+/* edge to edge at any width; on a very wide window the photo is cropped top and bottom rather than left empty at the sides */
+.inside-frame { position: relative; overflow: hidden; aspect-ratio: 1672 / 941; max-height: max(760px, 110svh); width: 100%; }
+.inside-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.inside-copy { position: absolute; z-index: 1; left: clamp(20px, 4vw, 120px); top: 50%; translate: 0 -50%; width: min(34%, 460px); display: flex; flex-direction: column; gap: clamp(12px, 1.6vw, 20px); }
+.inside-kicker { font: 900 13px/1.3 var(--font-main); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.inside-copy h2 { font: 900 clamp(40px, min(4.3vw, 8svh), 72px)/.94 var(--font-main); text-transform: uppercase; }
+.inside-line { font: 400 clamp(16px, 1.3vw, 20px)/1.45 var(--font-sub); color: var(--muted); max-width: 30ch; }
+/* the three callouts: a dot on the thing, a thin leader up, the label on top. Positions are % of the photo, which keeps its shape on a wide screen */
+.inside-marks { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; }
+.inside-marks li { position: absolute; left: var(--x); top: var(--y); }
+.inside-marks li::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px rgb(244 242 248 / .25); }
+.inside-marks li::after { content: ""; position: absolute; left: -.5px; bottom: 4px; width: 1px; height: clamp(36px, 5vw, 72px); background: var(--ink); opacity: .7; }
+.inside-marks span { position: absolute; left: -.5px; bottom: calc(4px + clamp(36px, 5vw, 72px)); padding: 4px 0 6px 8px; border-left: 1px solid var(--ink); white-space: nowrap; font: 900 12px/1 var(--font-main); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 10px #000, 0 0 3px #000; }
+/* the first label reads leftwards, over the dark ground, so it stays clear of the lights */
+.inside-marks li[data-side="left"] span { left: auto; right: -.5px; padding: 4px 8px 6px 0; border-left: 0; border-right: 1px solid var(--ink); }
+/* the pointers come in once when the section is first seen (landing.js adds .is-in): the dot pops, the leader draws up from it, the
+   label follows and its letters decode (tuneIn in landing.js); then each dot slowly pings. Static when paused or reduced. */
+.inside:not(.is-in) .inside-marks li::before, .inside:not(.is-in) .inside-marks li::after, .inside:not(.is-in) .inside-marks span { opacity: 0; }
+.inside.is-in .inside-marks li { --t: calc(var(--n, 0) * .35s); }
+.inside.is-in .inside-marks li::before { animation: in-dot .35s var(--t) cubic-bezier(.2, 1.5, .4, 1) backwards, in-ping 2.6s calc(var(--t) + .6s) ease-out infinite; }
+.inside.is-in .inside-marks li::after { transform-origin: bottom; animation: in-draw .4s calc(var(--t) + .2s) ease-out backwards; }
+.inside.is-in .inside-marks span { animation: in-label .3s calc(var(--t) + .5s) ease-out backwards; }
+.inside:not(.is-in) .inside-kicker { opacity: 0; }
+@keyframes in-dot { from { scale: 0; } }
+@keyframes in-draw { from { transform: scaleY(0); } }
+@keyframes in-label { from { opacity: 0; translate: 0 6px; } }
+@keyframes in-ping { 0% { box-shadow: 0 0 0 4px rgb(244 242 248 / .35); } 70%, 100% { box-shadow: 0 0 0 16px rgb(244 242 248 / 0); } }
+/* a slow drift of the photo against the scroll, where the browser can do it without script; none when paused or reduced */
+@supports (animation-timeline: view()) {
+  .inside-photo { scale: 1.06; animation: inside-drift linear both; animation-timeline: view(); }
+  @keyframes inside-drift { from { translate: 0 -3%; } to { translate: 0 3%; } }
+}
+@media (prefers-reduced-motion: reduce) { .inside-photo { animation: none; scale: 1; } .inside .inside-marks li::before, .inside .inside-marks li::after, .inside .inside-marks span, .inside .inside-kicker { opacity: 1 !important; animation: none !important; } }
+.paused .inside-photo { animation: none !important; scale: 1; }
+.paused .inside .inside-marks li::before, .paused .inside .inside-marks li::after, .paused .inside .inside-marks span, .paused .inside .inside-kicker { opacity: 1 !important; animation: none !important; }
+/* phones: the photo is cropped to its right half and the words sit under it, not on it */
+@media (max-width: 699px) {
+  .inside-frame { aspect-ratio: auto; overflow: visible; display: flex; flex-direction: column; }
+  .inside-photo { position: static; aspect-ratio: 4 / 3; height: auto; }
+  .inside-copy { position: static; translate: none; width: auto; padding: 28px var(--pad) 40px; }
+  .inside-marks { display: none; }
+}
+
+/* ---- How a drop works, and Questions (docs/LANDING_BRIEF.md L-B) ---- */
+.title--how, .title--questions { font-size: clamp(36px, 6vw, 88px); text-transform: uppercase; }
+.section.how { padding-bottom: clamp(64px, 6vw, 96px); }
+.how-card { margin-top: clamp(28px, 4vw, 48px); background: var(--ink); color: #0B0A0F; box-shadow: 12px 12px 0 var(--accent); padding: clamp(24px, 3.4vw, 48px); display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); }
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 40px); }
+.how-steps li { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 4px solid #0B0A0F; }
+.how-no { font: 900 clamp(48px, 5.4vw, 80px)/1 var(--font-main); color: var(--success); }
+.how-steps h3 { font: 900 clamp(18px, 1.7vw, 24px)/1.1 var(--font-main); text-transform: uppercase; }
+.how-steps p { font: 400 clamp(15px, 1.2vw, 17px)/1.5 var(--font-sub); color: #3A3647; }
+.how-end { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; padding-top: clamp(16px, 2vw, 24px); border-top: 1px solid #0B0A0F; }
+/* the stamp the Vote "MY PICK" uses, slammed down once when the section comes into view */
+.how-stamp { padding: 10px 18px; background: var(--black); color: var(--accent); border: 4px solid var(--accent); font: 400 clamp(28px, 3.4vw, 48px)/1 var(--font-hand); white-space: nowrap; transform: skewX(8deg) rotate(-4deg); }
+.how:not(.is-in) .how-stamp { opacity: 0; }
+.how.is-in .how-stamp { animation: how-stamp .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes how-stamp { from { transform: skewX(8deg) rotate(-20deg) scale(2.4); opacity: 0; } to { transform: skewX(8deg) rotate(-4deg) scale(1); opacity: 1; } }
+.how-note { font: 400 15px/1.4 var(--font-sub); letter-spacing: .08em; text-transform: uppercase; }
+.how-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 24px; color: var(--ink); font: 900 15px/1 var(--font-main); letter-spacing: .12em; text-transform: uppercase; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.how-link:hover { color: var(--accent); }
+@media (max-width: 1023px) { .how-steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 599px) { .how-steps { grid-template-columns: 1fr; } .how-card { box-shadow: 8px 8px 0 var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .how:not(.is-in) .how-stamp { opacity: 1; } .how.is-in .how-stamp { animation: none; } }
+.paused .how:not(.is-in) .how-stamp { opacity: 1; }
+
+.section.questions { padding-bottom: clamp(56px, 6vw, 88px); }
+.faq { margin-top: clamp(24px, 3vw, 40px); max-width: 860px; border-top: 2px solid var(--ink); }
+.faq details { border-bottom: 1px solid var(--border); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 12px 0; cursor: pointer; list-style: none; font: 900 clamp(16px, 1.6vw, 22px)/1.2 var(--font-main); text-transform: uppercase; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; width: 32px; text-align: center; color: var(--accent); font: 900 28px/1 var(--font-main); }
+.faq details[open] summary::after { content: "–"; }
+.faq summary:hover { color: var(--accent); }
+.faq details > p { padding: 0 48px 22px 0; max-width: 62ch; color: var(--muted); font: 400 clamp(15px, 1.2vw, 17px)/1.55 var(--font-sub); }
+.faq details > p a { display: block; margin-top: 12px; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
