@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { DropSnapshot } from "@/lib/catalogue";
 import { formatVnd } from "@/lib/format";
 import BuyButton from "./BuyButton";
-import SignalBackdrop from "./SignalBackdrop";
 import { useLiveDrop } from "./useLiveDrop";
 import drop from "./drop.module.css";
 import styles from "./shop.module.css";
@@ -24,7 +23,8 @@ export default function CatalogView({ initial, art, signedIn }: Props) {
   return (
     <div className={drop.page} data-bleed="" data-drop="">
       <header className={`${drop.head} ${styles.top}`}>
-        <SignalBackdrop still className={drop.art} />
+        {/* the shop's own dressing instead of the contour art, which every other page already uses */}
+        <div className={styles.deco} aria-hidden="true"><i className={styles.dots} /><i className={styles.cornerL} /><i className={styles.cornerR} /><i className={styles.wedge} /><i className={styles.slash} /></div>
         <div className={drop.mast}>
           <h1 className={drop.title}>{t("title")}</h1>
           <p className={drop.aside}>{t("aside")}</p>

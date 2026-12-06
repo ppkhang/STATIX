@@ -1,6 +1,18 @@
 /* The shop: a ruled grid of tiles on black (docs/CATALOG_LAYOUT.md). Flat and square, no tilt. The drop page is unchanged. */
 /* the top is shorter than the drop page's full window, so the grid starts above the fold (doubled class to outrank drop.module.css's .head) */
 .top.top { min-height: 40svh; }
+/* dressing behind the title (DESIGN.md "Manga / punk collage layer"): halftone in the two top corners, a faint dot grid, a dark wedge
+   with a lavender highlight bar along its edge. Behind the words, never under the grid. Static. */
+.deco { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.deco i { position: absolute; display: block; }
+.dots { inset: 0; background: radial-gradient(circle, var(--accent) 1.6px, transparent 2px) 0 0 / 14px 14px; opacity: .22; -webkit-mask-image: linear-gradient(to right, #000, transparent 70%); mask-image: linear-gradient(to right, #000, transparent 70%); }
+.cornerL, .cornerR { width: min(46vw, 520px); aspect-ratio: 1; background: radial-gradient(circle, var(--accent) 3px, transparent 3.5px) 0 0 / 12px 12px; }
+.cornerL { left: 0; top: 0; -webkit-mask-image: radial-gradient(circle at 0 0, #000 8%, transparent 70%); mask-image: radial-gradient(circle at 0 0, #000 8%, transparent 70%); }
+.cornerR { right: 0; bottom: 0; -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 8%, transparent 70%); mask-image: radial-gradient(circle at 100% 100%, #000 8%, transparent 70%); }
+.wedge { inset: 0; background: var(--well); clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+.slash { inset: 0; background: var(--accent); clip-path: polygon(61.4% 0, 62.2% 0, 38.8% 100%, 38% 100%); }
+@media (max-width: 700px) { .slash, .wedge { display: none; } }
+
 .status { margin: 0; color: var(--muted); font: 400 13px/1.4 var(--font-sub); letter-spacing: .14em; text-transform: uppercase; text-align: center; }
 
 .grid { list-style: none; margin: 0 var(--edge, clamp(20px, 4vw, 56px)) clamp(64px, 10svh, 112px); padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
