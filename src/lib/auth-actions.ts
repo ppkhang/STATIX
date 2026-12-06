@@ -54,7 +54,8 @@ export async function loginWithGoogle(form: FormData) {
 }
 
 export async function logout() {
-  await signOut({ redirectTo: "/" });
+  // no redirect here: LogoutForm loads "/" itself, as a full page load, so the landing's intro plays
+  await signOut({ redirect: false });
 }
 
 export async function register(_state: FormState, form: FormData): Promise<FormState> {

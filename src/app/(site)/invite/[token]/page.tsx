@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { currentAccount } from "@/auth";
 import styles from "@/components/waitlist.module.css";
-import { logout } from "@/lib/auth-actions";
+import LogoutForm from "@/components/LogoutForm";
 import { formatDateTime } from "@/lib/format";
 import { accept, sendNewInvite } from "@/lib/invite-actions";
 import { inviteExpiry, inviteView } from "@/lib/invite-rules";
@@ -74,7 +74,7 @@ export default async function InviteLink({ params, searchParams }: PageProps<"/i
     return card(title, (
       <>
         <p className={styles.line}>{t("wrongAccount", { email: me!.email })}</p>
-        <form action={logout}><button type="submit" className={styles.secondary}>{t("signOut")}</button></form>
+        <LogoutForm className={styles.secondary}>{t("signOut")}</LogoutForm>
       </>
     ));
   }
