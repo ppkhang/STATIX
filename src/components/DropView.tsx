@@ -31,7 +31,7 @@ export default function DropView({ initial, art, models }: Props) {
     ? [["membersLabel", drop.earlyAccessAt], ["publicLabel", drop.publicAt]] as const : null;
 
   return (
-    <div className={styles.page} data-bleed="" data-drop="">
+    <div className={styles.page} data-bleed="" data-drop="" data-limited="">
       {/* one centred column, read top down: what it is, how long, what to do, then the small print */}
       <header className={styles.head}>
         <SignalBackdrop still className={styles.art} />
