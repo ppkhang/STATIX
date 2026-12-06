@@ -630,26 +630,34 @@
 
   // ---- from the landing to a page with the header: the logo goes to the middle and the header forms along it ----
   const UP_KEY = 'statix-wipe-up';
-  const PAGES = { '/drop/001': 'Drop 001', '/login': 'Log in' };
+  const PAGES = { '/drop/001': 'Drop 001', '/shop': 'Shop', '/login': 'Log in', '/account': 'Account' };
   const WIDE = '(min-width: 900px)'; // where shell.module.css centres the logo; narrower headers are laid out otherwise
   const HEADER = 93; // that header's height
 
   /** The next page's header, as shell.module.css lays it out, for a visitor who is not signed in. */
-  function headerBar(path) {
+  function headerBar(path, who) {
     const bar = make('div', '');
     bar.setAttribute('data-wipe-bar', '');
     bar.setAttribute('aria-hidden', 'true');
     const side = 'max(clamp(20px, 4vw, 56px), calc(50vw - 720px))';
-    for (const [href, at] of [['/drop/001', 'left'], ['/login', 'right']]) {
-      const link = make('span', '', PAGES[href]);
+    // as the real header is: one Shop button when the catalog is on (the landing only has a Shop link then), else a Drop link;
+    // Account instead of Log in when signed in
+    const { shop, you } = who;
+    const places = ['/drop/001', '/shop'];
+    for (const [href, at] of [[shop ? '/shop' : '/drop/001', 'left'], [you, 'right']]) {
+      const link = make('span', '', href === '/shop' ? 'Shop' : PAGES[href]);
       // measured from the window, as the real one is, so a scrollbar nudges nothing
       link.style.left = at === 'left' ? side : 'auto';
       if (at === 'right') link.style.right = 'calc(' + side + ' - (100vw - 100%))';
-      if (href === path) link.setAttribute('data-here', '');
+      // the Shop button covers the drop and the catalog
+      if (href === path || (href === '/shop' && places.includes(path))) link.setAttribute('data-here', '');
       bar.append(link);
     }
     return bar;
   }
+
+  /** What the landing's own links say about the visitor (signed in, catalog on), kept for the arriving page, whose header isn't in the document yet. */
+  const whoIsHere = () => ({ shop: !!document.querySelector('a[href="/shop"]'), you: document.querySelector('a[href="/account"]') ? '/account' : '/login' });
 
   const headerLogo = () => {
     const logo = make('div', '', 'STATIX');
@@ -730,7 +738,7 @@
     const size = parseFloat(getComputedStyle(home).fontSize);
     const padding = parseFloat(getComputedStyle(home).paddingLeft);
     root.append(sheet);
-    const bar = headerBar(url.pathname);
+    const bar = headerBar(url.pathname, whoIsHere());
     const edge = make('div', '');
     edge.setAttribute('data-wipe-edge', '');
     const logo = headerLogo();
@@ -754,15 +762,15 @@
     ridden.push(faded);
     await faded.finished.catch(() => {});
     await wait(HOLD_OUT);
-    try { sessionStorage.setItem(UP_KEY, JSON.stringify({ path: url.pathname, left: Date.now() })); } catch { /* storage blocked: the page just opens */ }
+    try { sessionStorage.setItem(UP_KEY, JSON.stringify({ path: url.pathname, left: Date.now(), who: whoIsHere() })); } catch { /* storage blocked: the page just opens */ }
     location.assign(url);
   }
 
   /** On the next page: header and cover are up from the first paint; once it is ready its own header takes over. */
-  function arriveUp(path) {
+  function arriveUp(path, who) {
     const arrived = Date.now();
     const sheet = make('style', '', WIPE_CSS);
-    const bar = headerBar(path);
+    const bar = headerBar(path, who);
     const logo = headerLogo();
     const cover = staticCover();
     root.append(sheet, cover.element, bar, logo); // outside <body>, which doesn't exist yet
@@ -992,9 +1000,9 @@
 
   addEventListener('click', (event) => {
     // the landing's own links to the drop and to log in, in its header, menu and footer
-    const onward = location.pathname === '/' && matchMedia(WIDE).matches ? event.target.closest?.('a[href="/drop/001"], a[href="/login"]') : null;
+    const onward = location.pathname === '/' && matchMedia(WIDE).matches ? event.target.closest?.('a[href="/drop/001"], a[href="/shop"], a[href="/login"], a[href="/account"]') : null;
     const top = location.pathname !== '/' && window.statixGo
-      ? event.target.closest?.('header nav a[href="/drop/001"], header nav a[href="/login"], header nav a[href="/account"]') : null;
+      ? event.target.closest?.('header nav a[href="/drop/001"], header nav a[href="/shop"], header nav a[href="/login"], header nav a[href="/account"]') : null;
     const across = top && top.pathname !== location.pathname ? top : null;
     const row = location.pathname.startsWith('/drop/') && window.statixGo ? event.target.closest?.('main a[href^="/p/"]') : null;
     const card = onward || across || row || event.target.closest?.('a[data-art-fly], a[data-switch], a[data-home]');
@@ -1059,7 +1067,7 @@
     up = JSON.parse(sessionStorage.getItem(UP_KEY));
     sessionStorage.removeItem(UP_KEY);
   } catch { /* nothing to finish */ }
-  if (up && up.path === location.pathname && Date.now() - up.left < 8000 && !calm() && matchMedia(WIDE).matches) return arriveUp(up.path);
+  if (up && up.path === location.pathname && Date.now() - up.left < 8000 && !calm() && matchMedia(WIDE).matches) return arriveUp(up.path, up.who || { shop: false, you: '/login' });
 
   let flight = null;
   try {

@@ -1,3 +1,4 @@
+import { catalogOn } from "@/lib/catalog-rules";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import ErrorScreen from "@/components/ErrorScreen";
@@ -13,6 +14,7 @@ export default function NotFound() {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the landing needs a full load */}
       <a href="/">{t("home")}</a>
       <Link href="/drop/001">{t("drop")}</Link>
+      {catalogOn() && <Link href="/shop">{t("shop")}</Link>}
     </ErrorScreen>
   );
 }

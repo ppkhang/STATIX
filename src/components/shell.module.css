@@ -42,12 +42,6 @@
 /* phones: the buttons get their own row and split it */
 @media (max-width: 599px) { .consentActions, .consentActions .btn { flex: 1 1 100%; } .consentActions .btn { flex-basis: 0; min-width: 0; } }
 
-/* log in, sign up, the drop page and the account pages keep a quieter footer */
-.page:has([data-entry], [data-drop], [data-quiet]) .footer [data-not-on-entry] { display: none; }
-
-/* the drop page's bar stays with you down the list */
-.page:has([data-drop]) .header { position: sticky; top: 0; z-index: 20; background: var(--bg); }
-
 /* log in and sign up: the card sits in the middle of the room between bar and footer. The padding above the stage
    matches the link and gap under the card, so it is the card that is centred */
 /* one window tall, so the page itself never scrolls. If the window is too small even for the tight sizes,
@@ -92,3 +86,26 @@
   .header .links { flex: 1; }
   .header .you { margin-left: auto; }
 }
+
+/* the signed-in "Account" button and the small menu under it */
+.menu { position: relative; }
+.menuButton { background: none; border: 0; padding: 0; min-height: 44px; color: var(--muted); font: inherit; letter-spacing: inherit; text-transform: uppercase; cursor: pointer; }
+.menuButton:hover, .menuButton[aria-expanded="true"], .menuButton[aria-current] { color: var(--accent); }
+.menuButton[aria-current] { font-weight: 900; }
+.menuPanel { position: absolute; top: 100%; z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px 0; background: var(--ink); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--accent); }
+.menuPanel[data-side="right"] { right: 0; }
+.menuPanel[data-side="left"] { left: 0; transform-origin: 0 0; }
+/* the light surface of the log in console, so it stands off the dark page; .links a would make the links grey on it */
+.menuPanel :is(a, button), .links .menuPanel a { justify-content: flex-start; text-align: left; width: 100%; padding-inline: 16px; color: #0B0A0F; font-weight: 900; }
+.menuPanel :is(a, button):is(:hover, :focus-visible), .links .menuPanel a:hover { background: var(--accent); color: #0B0A0F; }
+/* pops out like the toast (toast.module.css): grows from its button with a squash and a lean, the hard shadow lands a beat
+   later, the words slide in. HeaderMenu sets data-leaving for the exit and unmounts after LEAVE_MS */
+.menuPanel { transform-origin: 100% 0; animation: menu-pop .42s cubic-bezier(.2, 1.25, .35, 1) both, menu-cast .26s .2s cubic-bezier(.2, 1.5, .4, 1) both; }
+.menuPanel[data-leaving] { pointer-events: none; animation: menu-away .2s cubic-bezier(.6, 0, .9, .4) both; }
+.menuPanel > * { animation: menu-words .24s .18s ease-out both; }
+.menuPanel > :nth-child(2) { animation-delay: .24s; }
+@keyframes menu-pop { from { transform: scale(.08, .3) skewX(-18deg); opacity: 0; } 62% { transform: scale(1.06, .96) skewX(3deg); } to { transform: none; opacity: 1; } }
+@keyframes menu-away { to { transform: scale(.08, .3) skewX(-18deg); opacity: 0; } }
+@keyframes menu-cast { from { box-shadow: 0 0 0 var(--accent); } }
+@keyframes menu-words { from { opacity: 0; translate: 10px 0; } }
+@media (prefers-reduced-motion: reduce) { .menuPanel, .menuPanel > * { animation: none; } }
