@@ -20,6 +20,7 @@
     "menu": "Main menu",
     "drop": "Drop 001",
     "shop": "Shop",
+    "catalog": "Catalog",
     "signIn": "Log in",
     "footerNav": "Footer",
     "terms": "Terms",
@@ -27,6 +28,7 @@
     "privacy": "Privacy",
     "copyright": "2026 STATIX. Soft signal.",
     "account": "Account",
+    "myAccount": "My account",
     "signOut": "Log out"
   },
   "consent": {
@@ -337,6 +339,7 @@
     "signUp": "Sign up",
     "afterSignUp": "New here? Verify your email after signing up, log in, then open this link again.",
     "wrongAccount": "This invite was sent to a different address than {email}. Log out, then log in with the invited one.",
+    "myAccount": "My account",
     "signOut": "Log out",
     "unverified": "Verify your email first, then open this link again.",
     "toAccount": "Go to your account",
