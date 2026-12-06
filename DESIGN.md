@@ -232,6 +232,8 @@ Hero letters each get their own tilt (-8, 5, -4, 9, -6, 5deg), vertical nudge (0
 
 Under `prefers-reduced-motion` all keyframe animations stop. Hover transitions remain.
 
+**Header of the other pages is frosted glass:** the bar is 62% of the page colour with an 18px blur and a little extra saturation, so what scrolls under it shows through softly. A solid bar is the fallback where `backdrop-filter` isn't supported. The landing keeps its own menu.
+
 **Header of the other pages:** the current page's link is lavender and bold, with no slab behind it. Log in and sign up leave the wordmark and Drop 001 out of the footer.
 
 ## 8. Layout and spacing
