@@ -640,15 +640,18 @@
     bar.setAttribute('data-wipe-bar', '');
     bar.setAttribute('aria-hidden', 'true');
     const side = 'max(clamp(20px, 4vw, 56px), calc(50vw - 720px))';
-    // the Shop link is on the landing only when the catalog is on; Account instead of Log in when signed in
+    // as the real header is: one Shop button when the catalog is on (the landing only has a Shop link then), else a Drop link;
+    // Account instead of Log in when signed in
     const shop = document.querySelector('a[href="/shop"]');
     const you = document.querySelector('a[href="/account"]') ? '/account' : '/login';
-    for (const [href, at] of [['/drop/001', 'left'], ...(shop ? [['/shop', 'left']] : []), [you, 'right']]) {
-      const link = make('span', '', PAGES[href]);
+    const places = ['/drop/001', '/shop'];
+    for (const [href, at] of [[shop ? '/shop' : '/drop/001', 'left'], [you, 'right']]) {
+      const link = make('span', '', href === '/shop' ? 'Shop' : PAGES[href]);
       // measured from the window, as the real one is, so a scrollbar nudges nothing
-      link.style.left = at === 'left' ? (href === '/shop' ? 'calc(' + side + ' + 8.5em)' : side) : 'auto'; // shortcut: Shop's offset is a guess of "Drop 001" plus the gap; check it by eye
+      link.style.left = at === 'left' ? side : 'auto';
       if (at === 'right') link.style.right = 'calc(' + side + ' - (100vw - 100%))';
-      if (href === path) link.setAttribute('data-here', '');
+      // the Shop button covers the drop and the catalog
+      if (href === path || (href === '/shop' && places.includes(path))) link.setAttribute('data-here', '');
       bar.append(link);
     }
     return bar;
