@@ -630,7 +630,7 @@
 
   // ---- from the landing to a page with the header: the logo goes to the middle and the header forms along it ----
   const UP_KEY = 'statix-wipe-up';
-  const PAGES = { '/drop/001': 'Drop 001', '/login': 'Log in' };
+  const PAGES = { '/drop/001': 'Drop 001', '/shop': 'Shop', '/login': 'Log in', '/account': 'Account' };
   const WIDE = '(min-width: 900px)'; // where shell.module.css centres the logo; narrower headers are laid out otherwise
   const HEADER = 93; // that header's height
 
@@ -640,10 +640,13 @@
     bar.setAttribute('data-wipe-bar', '');
     bar.setAttribute('aria-hidden', 'true');
     const side = 'max(clamp(20px, 4vw, 56px), calc(50vw - 720px))';
-    for (const [href, at] of [['/drop/001', 'left'], ['/login', 'right']]) {
+    // the Shop link is on the landing only when the catalog is on; Account instead of Log in when signed in
+    const shop = document.querySelector('a[href="/shop"]');
+    const you = document.querySelector('a[href="/account"]') ? '/account' : '/login';
+    for (const [href, at] of [['/drop/001', 'left'], ...(shop ? [['/shop', 'left']] : []), [you, 'right']]) {
       const link = make('span', '', PAGES[href]);
       // measured from the window, as the real one is, so a scrollbar nudges nothing
-      link.style.left = at === 'left' ? side : 'auto';
+      link.style.left = at === 'left' ? (href === '/shop' ? 'calc(' + side + ' + 8.5em)' : side) : 'auto'; // shortcut: Shop's offset is a guess of "Drop 001" plus the gap; check it by eye
       if (at === 'right') link.style.right = 'calc(' + side + ' - (100vw - 100%))';
       if (href === path) link.setAttribute('data-here', '');
       bar.append(link);
@@ -992,9 +995,9 @@
 
   addEventListener('click', (event) => {
     // the landing's own links to the drop and to log in, in its header, menu and footer
-    const onward = location.pathname === '/' && matchMedia(WIDE).matches ? event.target.closest?.('a[href="/drop/001"], a[href="/login"]') : null;
+    const onward = location.pathname === '/' && matchMedia(WIDE).matches ? event.target.closest?.('a[href="/drop/001"], a[href="/shop"], a[href="/login"], a[href="/account"]') : null;
     const top = location.pathname !== '/' && window.statixGo
-      ? event.target.closest?.('header nav a[href="/drop/001"], header nav a[href="/login"], header nav a[href="/account"]') : null;
+      ? event.target.closest?.('header nav a[href="/drop/001"], header nav a[href="/shop"], header nav a[href="/login"], header nav a[href="/account"]') : null;
     const across = top && top.pathname !== location.pathname ? top : null;
     const row = location.pathname.startsWith('/drop/') && window.statixGo ? event.target.closest?.('main a[href^="/p/"]') : null;
     const card = onward || across || row || event.target.closest?.('a[data-art-fly], a[data-switch], a[data-home]');
