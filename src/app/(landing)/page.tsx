@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
 import Script from "next/script";
+import { currentAccount } from "@/auth";
 
 // shortcut: the landing is the original index.html markup and script. Port it to
 // React components when its signup goes live (M3).
@@ -12,9 +13,11 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "STATIX", title: "STATIX", description: "Four products. One system. Drop 001, numbered run.", url: "/", images: "/assets/speaker.jpg" },
 };
 
-export default function Landing() {
+export default async function Landing() {
   // read here, not at module load, so `next dev` shows HTML edits on refresh (a build still reads it once)
-  const markup = readFileSync(file, "utf8");
+  let markup = readFileSync(file, "utf8");
+  // signed in: both "Log in" links (menu and hero) point to the account instead. shortcut: English only, like the rest of the landing; this makes the landing render per request
+  if (await currentAccount()) markup = markup.replaceAll('href="/login"', 'href="/account"').replaceAll("<span>Log in</span>", "<span>Account</span>").replaceAll('<span class="fan-label">Log in</span>', '<span class="fan-label">Account</span>');
   return (
     <>
       <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />
