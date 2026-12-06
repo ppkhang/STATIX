@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { DropSnapshot } from "@/lib/catalogue";
 import { formatVnd } from "@/lib/format";
+import { swatch } from "@/lib/swatch";
 import BuyButton from "./BuyButton";
 import { useLiveDrop } from "./useLiveDrop";
 import drop from "./drop.module.css";
@@ -12,8 +13,6 @@ import styles from "./shop.module.css";
 type Props = { initial: DropSnapshot; art: Record<string, string | undefined>; signedIn: boolean };
 
 const LOW = 10; // this many left or fewer says LOW STOCK
-// shortcut: three colour names so far; a new colour name falls back to grey, add it here
-const SWATCH: Record<string, string> = { grey: "#8a8a93", clear: "#d7d9e4", white: "#f4f2f8", black: "#17161d" };
 
 /** The always-open catalog (docs/CATALOG_LAYOUT.md): a ruled grid of tiles, each one a link, with a quick buy for signed-in buyers. */
 export default function CatalogView({ initial, art, signedIn }: Props) {
@@ -57,7 +56,7 @@ export default function CatalogView({ initial, art, signedIn }: Props) {
                 <h2 className={styles.name}><Link href={`/p/${e.slug}`}>{e.name}</Link></h2>
                 <strong className={styles.price}>{formatVnd(e.priceVnd)}</strong>
                 <span className={styles.colour}>
-                  <i style={{ background: SWATCH[e.colour.toLowerCase()] ?? "var(--muted)" }} aria-hidden="true" />{e.colour}
+                  <i style={{ background: swatch(e.colour) }} aria-hidden="true" />{e.colour}
                 </span>
               </div>
               {signedIn && !gone && (

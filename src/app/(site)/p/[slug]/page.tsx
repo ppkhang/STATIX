@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import CatalogProduct from "@/components/CatalogProduct";
 import ProductSwitch from "@/components/ProductSwitch";
 import ProductView from "@/components/ProductView";
 import styles from "@/components/product.module.css";
@@ -45,6 +46,15 @@ export default async function Product({ params }: PageProps<"/p/[slug]">) {
   const media = productMedia(slug);
   const content: ProductContent = productContent[slug]
     ?? { word: edition.name.toUpperCase(), kind: "", note: "", details: [], specs: [], inBox: [] };
+  // a catalog item gets its own page: no 3D showcase, tabs or run, which are the drop's
+  if (drop.catalog) {
+    return (
+      <CatalogProduct
+        initial={drop} slug={slug} image={media.photo ?? media.art}
+        content={{ kind: content.kind, note: content.note, highlights: content.details.map((d) => d.label), specs: content.specs, inBox: content.inBox }}
+      />
+    );
+  }
   // every product in the drop (or the catalog), one card each, always in the same order
   const lineup = [...new Map(drop.editions.map((e) => [e.slug, e])).values()];
   // a close-up shows once there is a real detail shot, or a main photo to cut it from

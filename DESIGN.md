@@ -297,3 +297,11 @@ Mostly black and minimal. **No slanted buttons or highlights, and no tilted titl
 **Contour art (also log in and sign up):** every fifth ring from level 3 is brighter (18 of 85, never two neighbours, never the innermost ones). No dots.
 
 **Product page bottom bar:** as tall as the log in footer (93px) and drawn like it, with all four product cards in the middle; the current one is lit.
+
+## Shop and catalog product page (06/12/2026; the always-open catalog, `CATALOG=1`)
+
+Built from `docs/CATALOG_LAYOUT.md`. Flat and square on black, no tilt, no slanted buttons. The Drop page and the drop's product pages are unchanged.
+
+- **`/shop`:** a 3-column grid (2 under 1024 px) with thin `--rule` lines between cells. Each tile is one link: a square `--well` picture (no image yet: the name in outline letters), an optional `LOW STOCK` (10 or fewer) or `SOLD OUT` tag, the name in capitals, the price and a colour dot. Signed-in buyers get a square "+" quick buy. Hover or focus: a thin accent outline and the picture lifts 4px. Sold out: the picture dims to 40%. No LED stock bars here. No contour artwork: the page has big lavender-tinted frosted-glass panes (cut corners) over soft glows, behind everything.
+- **`/p/<catalog slug>`:** the picture on the left, and on the right the name, price (VAT included), colour, stock in words, a full-width Buy now and a delivery line, sticky while the page scrolls. On a phone that column is a bar along the bottom of the window. Below, "Details" as ruled label-and-text rows (Overview, Highlights, Specs, In the box, Shipping and returns); rows with nothing to say are left out.
+- **Not built yet:** the featured Drop 001 tile, category tabs (only past about nine items), a gallery with thumbnails (waits for photos).
