@@ -21,10 +21,17 @@ export default function CatalogView({ initial, art, signedIn }: Props) {
   const { drop: run, stale } = useLiveDrop(initial);
 
   return (
-    <div className={drop.page} data-bleed="" data-drop="">
+    <div className={`${drop.page} ${styles.shop}`} data-bleed="" data-drop="">
+      {/* big patches of purple-tinted frosted glass over soft glows, behind everything */}
+      <div className={styles.glass} aria-hidden="true">
+        <i className={styles.glow} style={{ left: "-12%", top: "-6%", width: "55%", height: "34%" }} />
+        <i className={styles.pane} style={{ left: "4%", top: "2%", width: "46%", height: "26%" }} />
+        <i className={styles.glow} style={{ right: "-14%", top: "26%", width: "50%", height: "30%" }} />
+        <i className={styles.pane} style={{ right: "-3%", top: "34%", width: "42%", height: "24%" }} />
+        <i className={styles.glow} style={{ left: "-10%", bottom: "6%", width: "50%", height: "28%" }} />
+        <i className={styles.pane} style={{ left: "6%", bottom: "9%", width: "40%", height: "20%" }} />
+      </div>
       <header className={`${drop.head} ${styles.top}`}>
-        {/* the shop's own dressing instead of the contour art, which every other page already uses */}
-        <div className={styles.deco} aria-hidden="true"><i className={styles.dots} /><i className={styles.cornerL} /><i className={styles.cornerR} /><i className={styles.wedge} /><i className={styles.slash} /></div>
         <div className={drop.mast}>
           <h1 className={drop.title}>{t("title")}</h1>
           <p className={drop.aside}>{t("aside")}</p>
