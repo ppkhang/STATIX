@@ -94,10 +94,14 @@
 .menuButton[aria-current] { font-weight: 900; }
 .menuPanel { position: absolute; right: 0; top: 100%; z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px 16px; background: var(--bg); border: 1px solid var(--rule); box-shadow: 6px 6px 0 var(--accent); }
 .menuPanel :is(a, button) { justify-content: flex-start; text-align: left; width: 100%; }
-/* pops out of its button; the panel is only in the page while open, so this runs each time it opens */
-.menuPanel { transform-origin: top right; animation: menu-pop .16s cubic-bezier(.2, 1.3, .4, 1); }
-.menuPanel > * { animation: menu-item .2s ease-out backwards; }
-.menuPanel > :nth-child(2) { animation-delay: .04s; }
-@keyframes menu-pop { from { opacity: 0; transform: translateY(-6px) scale(.92); } }
-@keyframes menu-item { from { opacity: 0; transform: translateX(8px); } }
+/* pops out like the toast (toast.module.css): grows from its button with a squash and a lean, the hard shadow lands a beat
+   later, the words slide in. HeaderMenu sets data-leaving for the exit and unmounts after LEAVE_MS */
+.menuPanel { transform-origin: 100% 0; animation: menu-pop .42s cubic-bezier(.2, 1.25, .35, 1) both, menu-cast .26s .2s cubic-bezier(.2, 1.5, .4, 1) both; }
+.menuPanel[data-leaving] { pointer-events: none; animation: menu-away .2s cubic-bezier(.6, 0, .9, .4) both; }
+.menuPanel > * { animation: menu-words .24s .18s ease-out both; }
+.menuPanel > :nth-child(2) { animation-delay: .24s; }
+@keyframes menu-pop { from { transform: scale(.08, .3) skewX(-18deg); opacity: 0; } 62% { transform: scale(1.06, .96) skewX(3deg); } to { transform: none; opacity: 1; } }
+@keyframes menu-away { to { transform: scale(.08, .3) skewX(-18deg); opacity: 0; } }
+@keyframes menu-cast { from { box-shadow: 0 0 0 var(--accent); } }
+@keyframes menu-words { from { opacity: 0; translate: 10px 0; } }
 @media (prefers-reduced-motion: reduce) { .menuPanel, .menuPanel > * { animation: none; } }
