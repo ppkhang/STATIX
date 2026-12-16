@@ -451,7 +451,6 @@ function mergeNav(stuck) {
   }
   show(false);
   headerLinks.forEach((link, i) => {
-    if (!link.offsetWidth) return; // hidden on this width (phones): nothing to fly
     const box = link.getBoundingClientRect();
     const top = box.top + scrollY; // its place with the page at the top, so the whole flight is on screen
     const { offsetWidth: width, offsetHeight: height } = link; // unskewed size: the measured box of a slanted button is wider than the button
@@ -741,15 +740,4 @@ async function send(value) {
     }, { threshold: .4 });
     look.observe(inside);
   } else if (inside) inside.classList.add('is-in');
-}
-
-// One desk: the Wire line draws itself once, when the section is first seen
-{
-  const desk = document.querySelector('.desk');
-  if (desk && 'IntersectionObserver' in window) {
-    const look = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { desk.classList.add('is-in'); look.disconnect(); }
-    }, { threshold: .4 });
-    look.observe(desk);
-  } else desk?.classList.add('is-in');
 }
