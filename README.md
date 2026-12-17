@@ -2,7 +2,7 @@
 
 # STATIX
 
-**Soft signal.** A store for numbered desk-audio drops, built as a design and product case study.
+**Soft signal.** A store for numbered desk-audio drops, built as a design and product case study. Preview at https://statix-ten.vercel.app 
 
 > Built to test [UCP (Universal Commerce Protocol)](https://github.com/ppkhang/ucp-architecture), an open protocol that lets AI agents shop across stores. STATIX is a test store for it: agents can browse it and buy from it through UCP (with pretend payments only; nothing is deployed).
 
